@@ -1,0 +1,64 @@
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from pydantic import BaseModel as PydanticBaseModel
+
+T = TypeVar('T', bound=PydanticBaseModel)
+
+class BaseManager(Generic[T]):
+    connection = None
+
+    @classmethod
+    def set_connection(cls, database_settings: dict):
+        if cls.connection is None:
+            cls.connection = psycopg2.connect(
+                host=database_settings['host'],
+                port=database_settings['port'],
+                database=database_settings['database'],
+                user=database_settings['user'],
+                password=database_settings['password']
+            )
+
+    def __init__(self, model: Type[T]):
+        self.model = model
+
+    def select(self, *fields: str, **conditions) -> List[T]:
+        fields_str = ', '.join(fields) if fields else '*'
+        sql = f"SELECT {fields_str} FROM {self.model.table_name}"
+
+        if conditions:
+            condition_string = ' AND '.join([f"{k} = %s" for k in conditions.keys()])
+            sql += f" WHERE {condition_string}"
+
+        with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql, tuple(conditions.values()))
+            rows = cursor.fetchall()
+            return [self.model(**row) for row in rows]
+
+    def insert(self, **data) -> T:
+        columns = ', '.join(data.keys())
+        placeholders = ', '.join(['%s'] * len(data))
+        sql = f"INSERT INTO {self.model.table_name} ({columns}) VALUES ({placeholders}) RETURNING *"
+
+        with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql, tuple(data.values()))
+            self.connection.commit()
+            return self.model(**cursor.fetchone())
+
+    def update(self, obj_id: Any, **data) -> Optional[T]:
+        set_clause = ', '.join([f"{k} = %s" for k in data.keys()])
+        sql = f"UPDATE {self.model.table_name} SET {set_clause} WHERE id = %s RETURNING *"
+
+        with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql, tuple(data.values()) + (obj_id,))
+            self.connection.commit()
+            updated_row = cursor.fetchone()
+            return self.model(**updated_row) if updated_row else None
+
+    def delete(self, obj_id: Any) -> bool:
+        sql = f"DELETE FROM {self.model.table_name} WHERE id = %s"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, (obj_id,))
+            self.connection.commit()
+            return cursor.rowcount > 0
