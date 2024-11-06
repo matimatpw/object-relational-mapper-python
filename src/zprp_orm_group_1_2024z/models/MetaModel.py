@@ -1,6 +1,5 @@
 from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
 
-
 class MetaModel(type):
 
     def __new__(cls, name, bases, dct):
