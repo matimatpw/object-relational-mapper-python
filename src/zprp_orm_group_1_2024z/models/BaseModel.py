@@ -1,6 +1,12 @@
+from typing import ClassVar
 from pydantic import BaseModel as PydanticBaseModel
+from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
+from zprp_orm_group_1_2024z.models.MetaModel import MetaModel
 
-class BaseModel(PydanticBaseModel):
+class CombinedMeta(type(PydanticBaseModel), MetaModel):
+    pass
+
+class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     __tablename__ = ""
 
     def __repr__(self):

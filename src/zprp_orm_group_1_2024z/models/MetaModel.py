@@ -1,9 +1,11 @@
 from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
 
 class MetaModel(type):
+    manager_class = BaseManager
 
-    def __new__(cls, name, bases, dct):
-        model_class = super().__new__(cls, name, bases, dct)
-        if 'table_name' in dct and dct['table_name']:
-            model_class.objects = dct.get('manager_class', BaseManager)(model_class)
-        return model_class
+    def _get_manager(cls):
+        return cls.manager_class(model=cls)
+
+    @property
+    def objects(cls):
+        return cls._get_manager()

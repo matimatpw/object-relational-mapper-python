@@ -12,6 +12,7 @@ DB_SETTINGS = {
 
 class Employee(BaseModel):
     __tablename__ = "employees"
+    id: int
     first_name: str
     last_name: str
     salary: float
@@ -19,9 +20,9 @@ class Employee(BaseModel):
 
 def main():
     BaseManager.set_connection(database_settings=DB_SETTINGS)
-    BaseManager.create_table(Employee)
-    new_employee = BaseManager.insert(Employee, first_name="Alice", last_name="Johnson", salary=50000, grade="B")
-    employees = BaseManager.select(Employee, 'id', 'first_name', 'last_name', 'salary', 'grade')
+    Employee.objects.create_table()
+    new_employee = Employee.objects.insert(id=1, first_name="Alice", last_name="Johnson", salary=50000, grade="B")
+    employees = Employee.objects.select('id', 'first_name', 'last_name', 'salary', 'grade')
     print(employees)
 
 if __name__ == "__main__":

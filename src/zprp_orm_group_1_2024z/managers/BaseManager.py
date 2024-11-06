@@ -1,9 +1,9 @@
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from pydantic import BaseModel as PydanticBaseModel
 
-T = TypeVar('T', bound=BaseModel)
+T = TypeVar('T', bound=PydanticBaseModel)
 
 class BaseManager(Generic[T]):
     connection = None
@@ -19,14 +19,13 @@ class BaseManager(Generic[T]):
                 password=database_settings['password']
             )
 
-    def __init__(self):
-        pass
+    def __init__(self, model: Type[T]):
+        self.model = model
 
 
-    @classmethod
-    def select(self, model: T, *fields: str, **conditions) -> List[T]:
+    def select(self, *fields: str, **conditions) -> List[T]:
         fields_str = ', '.join(fields) if fields else '*'
-        sql = f"SELECT {fields_str} FROM {model.__tablename__}"
+        sql = f"SELECT {fields_str} FROM {self.model.__tablename__}"
 
         if conditions:
             condition_string = ' AND '.join([f"{k} = %s" for k in conditions.keys()])
@@ -35,49 +34,45 @@ class BaseManager(Generic[T]):
         with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(sql, tuple(conditions.values()))
             rows = cursor.fetchall()
-            return [model(**row) for row in rows]
+            return [self.model(**row) for row in rows]
 
-    @classmethod
-    def insert(self, model: T, **data) -> T:
+    def insert(self, **data) -> T:
         columns = ', '.join(data.keys())
         placeholders = ', '.join(['%s'] * len(data))
-        sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders}) RETURNING *"
+        sql = f"INSERT INTO {self.model.__tablename__} ({columns}) VALUES ({placeholders}) RETURNING *"
 
         with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(sql, tuple(data.values()))
             self.connection.commit()
-            return model(**cursor.fetchone())
+            return self.model(**cursor.fetchone())
 
-    @classmethod
-    def update(self, model: T, obj_id: Any, **data) -> Optional[T]:
+    def update(self, obj_id: Any, **data) -> Optional[T]:
         set_clause = ', '.join([f"{k} = %s" for k in data.keys()])
-        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE id = %s RETURNING *"
+        sql = f"UPDATE {self.model.__tablename__} SET {set_clause} WHERE id = %s RETURNING *"
 
         with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(sql, tuple(data.values()) + (obj_id,))
             self.connection.commit()
             updated_row = cursor.fetchone()
-            return model(**updated_row) if updated_row else None
+            return self.model(**updated_row) if updated_row else None
 
-    @classmethod
-    def delete(self, model: T, obj_id: Any) -> bool:
-        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
+    def delete(self, obj_id: Any) -> bool:
+        sql = f"DELETE FROM {self.model.__tablename__} WHERE id = %s"
 
         with self.connection.cursor() as cursor:
             cursor.execute(sql, (obj_id,))
             self.connection.commit()
             return cursor.rowcount > 0
 
-    @classmethod
-    def create_table(self, model: T):
+    def create_table(self):
         """Creates the table for the given model."""
         columns = []
-        for field, field_type in model.__annotations__.items():
+        for field, field_type in self.model.__annotations__.items():
             sql_type = self.get_sql_type(field_type)
             columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
-        query = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
+        query = f"CREATE TABLE IF NOT EXISTS {self.model.__tablename__} ({columns_str})"
 
         with self.connection.cursor() as cursor:
             cursor.execute(query)
@@ -91,6 +86,6 @@ class BaseManager(Generic[T]):
             int: "INTEGER",
             float: "REAL",
             bool: "BOOLEAN",
-            dict: "JSONB",
+            dict: "JSONB",  # If you plan to store JSON data
         }
-        return mapping.get(python_type, "TEXT")
+        return mapping.get(python_type, "TEXT")  # Default to TEXT if no match
