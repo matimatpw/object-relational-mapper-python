@@ -2,6 +2,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
 from pydantic import BaseModel as PydanticBaseModel
+from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 
 T = TypeVar('T', bound=PydanticBaseModel)
 
@@ -82,10 +83,11 @@ class BaseManager(Generic[T]):
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
+            PrimaryKey: "SERIAL PRIMARY KEY",
             str: "TEXT",
             int: "INTEGER",
             float: "REAL",
             bool: "BOOLEAN",
-            dict: "JSONB",  # If you plan to store JSON data
+            dict: "JSONB",
         }
-        return mapping.get(python_type, "TEXT")  # Default to TEXT if no match
+        return mapping.get(python_type, "TEXT")

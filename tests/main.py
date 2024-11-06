@@ -1,6 +1,9 @@
+from pydantic import Field
 from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
+
 
 DB_SETTINGS = {
     'host': '127.0.0.1',
@@ -12,7 +15,7 @@ DB_SETTINGS = {
 
 class Employee(BaseModel):
     __tablename__ = "employees"
-    id: int
+    id: Optional[PrimaryKey]
     first_name: str
     last_name: str
     salary: float
@@ -21,7 +24,7 @@ class Employee(BaseModel):
 def main():
     BaseManager.set_connection(database_settings=DB_SETTINGS)
     Employee.objects.create_table()
-    new_employee = Employee.objects.insert(id=1, first_name="Alice", last_name="Johnson", salary=50000, grade="B")
+    new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=50000, grade="B")
     employees = Employee.objects.select('id', 'first_name', 'last_name', 'salary', 'grade')
     print(employees)
 
