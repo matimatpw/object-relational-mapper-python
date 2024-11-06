@@ -1,5 +1,5 @@
-from zprp_orm_group_1_2024z.managers import BaseManager
-from zprp_orm_group_1_2024z.models import BaseModel
+from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
 
 
@@ -13,7 +13,7 @@ DB_SETTINGS = {
 
 class Employee(BaseModel):
     table_name = "employees"
-    id: Optional[int]
+    id: int
     first_name: str
     last_name: str
     salary: float
@@ -21,8 +21,10 @@ class Employee(BaseModel):
 
 def main():
     BaseManager.set_connection(database_settings=DB_SETTINGS)
+    Employee.objects.create_table(Employee)
     new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=50000, grade="B")
-    print("Inserted Employee:", new_employee)
+    employees = Employee.objects.select('id', 'first_name', 'last_name', 'salary', 'grade')
+    print("Inserted Employee:", employees)
 
 if __name__ == "__main__":
     main()

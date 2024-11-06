@@ -62,3 +62,30 @@ class BaseManager(Generic[T]):
             cursor.execute(sql, (obj_id,))
             self.connection.commit()
             return cursor.rowcount > 0
+
+    @classmethod
+    def create_table(self, model):
+        """Creates the table for the given model."""
+        columns = []
+        for field, field_type in model.__annotations__.items():
+            sql_type = self.get_sql_type(field_type)
+            columns.append(f"{field} {sql_type}")
+
+        columns_str = ", ".join(columns)
+        query = f"CREATE TABLE IF NOT EXISTS {model.table_name} ({columns_str})"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(query)
+            self.connection.commit()
+
+    @staticmethod
+    def get_sql_type(python_type: Type) -> str:
+        """Converts a Python type to an SQL type."""
+        mapping = {
+            str: "TEXT",
+            int: "INTEGER",
+            float: "REAL",
+            bool: "BOOLEAN",
+            dict: "JSONB",  # If you plan to store JSON data
+        }
+        return mapping.get(python_type, "TEXT")  # Default to TEXT if no match
