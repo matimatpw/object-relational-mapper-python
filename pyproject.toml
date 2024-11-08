@@ -2,18 +2,17 @@
 name = "zprp-orm-group-1-2024z"
 version = "0.1.0"
 description = "Default template for PDM package"
-authors = [
-    {name = "ZZZdream", email = "kmultan1234@gmail.com"},
-]
+authors = [{ name = "ZZZdream", email = "kmultan1234@gmail.com" }]
 dependencies = [
     "pydantic>=2.9.2",
     "psycopg2>=2.9.10",
     "mysql-connector-python>=9.0.0",
     "psycopg2-binary>=2.9.10",
+    "pytest>=8.3.3",
 ]
 requires-python = "==3.12.*"
 readme = "README.md"
-license = {text = "MIT"}
+license = { text = "MIT" }
 
 
 [tool.pdm]
@@ -21,3 +20,6 @@ distribution = false
 
 [tool.pdm.scripts]
 run_script = { cmd = "python3 main.py" }
+
+# [tool.pytest.ini_options]
+# pythonpath = "src/zprp_orm_group_1_2024z"
