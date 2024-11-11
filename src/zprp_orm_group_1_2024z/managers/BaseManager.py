@@ -78,7 +78,10 @@ class BaseManager(Generic[T]):
         columns = []
         for field, field_type in self.model.__annotations__.items():
             sql_type = BaseManager.get_sql_type(field_type)
-            columns.append(f"{field} {sql_type}")
+            if field == "id":
+                columns.append(f"{field} SERIAL PRIMARY KEY")
+            else:
+                columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
         query = f"CREATE TABLE IF NOT EXISTS {self.model.__tablename__} ({columns_str})"
