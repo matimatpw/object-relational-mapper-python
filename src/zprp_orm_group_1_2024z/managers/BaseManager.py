@@ -69,7 +69,7 @@ class BaseManager(Generic[T]):
         """Creates the table for the given model."""
         columns = []
         for field, field_type in self.model.__annotations__.items():
-            sql_type = self.get_sql_type(field_type)
+            sql_type = BaseManager.get_sql_type(field_type)
             columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)

@@ -7,7 +7,6 @@ authors = [
 ]
 dependencies = [
     "pydantic>=2.9.2",
-    "psycopg2>=2.9.10",
     "mysql-connector-python>=9.0.0",
     "psycopg2-binary>=2.9.10",
 ]

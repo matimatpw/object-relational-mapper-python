@@ -5,10 +5,10 @@
 groups = ["default"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:39dc058b8b243ff646ae84bea468a6c7541aa8cfcb98587a1df3e641fed0d8fb"
+content_hash = "sha256:871caabc5c4d43ae27d78198b5cfd42c8866781c3bacff2c33f9277945fb27ef"
 
 [[metadata.targets]]
-requires_python = "==3.8.*"
+requires_python = "==3.12.*"
 
 [[package]]
 name = "annotated-types"
@@ -40,20 +40,10 @@ files = [
 ]
 
 [[package]]
-name = "psycopg2"
-version = "2.9.10"
-requires_python = ">=3.12"
-summary = "psycopg2 - Python-PostgreSQL Database Adapter"
-groups = ["default"]
-files = [
-    {file = "psycopg2-2.9.10.tar.gz", hash = "sha256:12ec0b40b0273f95296233e8750441339298e6a572f7039da5b260e3c8b60e11"},
-]
-
-[[package]]
 name = "psycopg2-binary"
 version = "2.9.10"
 requires_python = ">=3.12"
-summary = "psycopg2 - Python-PostgreSQL Database Adapter"
+summary = ""
 groups = ["default"]
 files = [
     {file = "psycopg2-binary-2.9.10.tar.gz", hash = "sha256:4b3df0e6990aa98acda57d983942eff13d824135fe2250e6522edaa782a06de2"},
