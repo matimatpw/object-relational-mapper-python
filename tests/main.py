@@ -24,7 +24,7 @@ def main():
     BaseManager.set_connection(database_settings=DB_SETTINGS)
     Employee.objects.create_table()
     for i in range(10):
-        new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=i, grade="B")
+        new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=(i*100+69), grade="B")
     # new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=50000, grade="B")
     employees = Employee.objects.select('id', 'first_name', 'last_name', 'salary', 'grade')
     # Employee.objects.delete_all()

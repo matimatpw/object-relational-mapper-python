@@ -1,3 +1,3 @@
 from typing import Optional
 
-PrimaryKey = int
+PrimaryKey = Optional[int]
