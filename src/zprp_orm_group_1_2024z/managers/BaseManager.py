@@ -57,7 +57,15 @@ class BaseManager(Generic[T]):
             updated_row = cursor.fetchone()
             return self.model(**updated_row) if updated_row else None
 
-    def delete(self, obj_id: Any) -> bool:
+    def delete_all(self) -> bool:
+        sql = f"DELETE FROM {self.model.__tablename__}"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql)
+            self.connection.commit()
+            return cursor.rowcount > 0
+
+    def delete_one(self, obj_id: Any) -> bool:
         sql = f"DELETE FROM {self.model.__tablename__} WHERE id = %s"
 
         with self.connection.cursor() as cursor:

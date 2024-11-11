@@ -4,7 +4,6 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 
-
 DB_SETTINGS = {
     'host': '127.0.0.1',
     'port': '5432',
@@ -26,6 +25,7 @@ def main():
     Employee.objects.create_table()
     new_employee = Employee.objects.insert(first_name="Alice", last_name="Johnson", salary=50000, grade="B")
     employees = Employee.objects.select('id', 'first_name', 'last_name', 'salary', 'grade')
+    Employee.objects.delete_all()
     print(employees)
 
 if __name__ == "__main__":

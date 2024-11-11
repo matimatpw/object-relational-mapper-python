@@ -19,4 +19,4 @@ license = {text = "MIT"}
 distribution = false
 
 [tool.pdm.scripts]
-run_script = { cmd = "python3 main.py" }
+run_script = { cmd = "python3 tests/main.py" }
