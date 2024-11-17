@@ -7,9 +7,9 @@ from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 DB_SETTINGS = {
     'host': '127.0.0.1',
     'port': '5432',
-    'database': 'mydatabase',
-    'user': 'myuser',
-    'password': 'mysecretpassword'
+    'database': 'postgres',
+    'user': 'postgres',
+    'password': 'postgres'
 }
 
 class Employee(BaseModel):
