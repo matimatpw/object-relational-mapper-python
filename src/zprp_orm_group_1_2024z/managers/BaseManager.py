@@ -3,6 +3,7 @@ from psycopg2.extras import RealDictCursor
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.models.Types import PrimaryKey
+from zprp_orm_group_1_2024z.models.Field import FieldMeta
 
 T = TypeVar('T', bound=PydanticBaseModel)
 
@@ -77,10 +78,15 @@ class BaseManager(Generic[T]):
         """Creates the table for the given model."""
         columns = []
         for field, field_type in self.model.__annotations__.items():
-            sql_type = BaseManager.get_sql_type(field_type)
-            columns.append(f"{field} {sql_type}")
+            meta_data = getattr(self.model, field, None)
+            if isinstance(meta_data, FieldMeta):
+                sql_type = "SERIAL PRIMARY KEY"
+            else:
+                sql_type = BaseManager.get_sql_type(field_type)
+                columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
+        
         query = f"CREATE TABLE IF NOT EXISTS {self.model.__tablename__} ({columns_str})"
 
         with self.connection.cursor() as cursor:
@@ -91,7 +97,7 @@ class BaseManager(Generic[T]):
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            PrimaryKey: "SERIAL PRIMARY KEY",
+            # PrimaryKey: "SERIAL PRIMARY KEY",
             str: "TEXT",
             int: "INTEGER",
             float: "REAL",

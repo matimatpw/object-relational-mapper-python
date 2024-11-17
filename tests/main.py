@@ -14,7 +14,7 @@ DB_SETTINGS = {
 
 class Employee(BaseModel):
     __tablename__ = "employees"
-    id: Optional[PrimaryKey] = Field(default=None)
+    id: Optional[int] = Field(pri_key=True) # link this atribute to primary key
     first_name: str
     last_name: str
     salary: float
