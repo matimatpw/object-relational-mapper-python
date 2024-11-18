@@ -23,29 +23,54 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
                 sqlite3.Row
             )  # Enables dict-like access for rows
 
-    def select(self, *fields: str, **conditions) -> List[BaseModel]:
+    def select(self, model, *fields: str, **conditions):
+        """
+        Select records from the database.
+        Args:
+            model: The model class representing the table.
+            fields: Optional field names to retrieve (defaults to all fields).
+            conditions: Conditions for the WHERE clause.
+        Returns:
+            A list of instances of the model class populated with the selected data.
+        """
         fields_str = ", ".join(fields) if fields else "*"
-        sql = f"SELECT {fields_str} FROM {self.model.__tablename__}"
+        sql = f"SELECT {fields_str} FROM {model.__tablename__}"
 
+        # Add conditions to the WHERE clause
         if conditions:
             condition_string = " AND ".join([f"{k} = ?" for k in conditions.keys()])
             sql += f" WHERE {condition_string}"
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(conditions.values()))
-            rows = cursor.fetchall()
-            return [self.model(**dict(row)) for row in rows]
+        cursor = self.connection.cursor()
+        cursor.execute(sql, tuple(conditions.values()))
+        rows = cursor.fetchall()
+        cursor.close()
 
-    def insert(self, **data) -> T:
-        columns = ", ".join(data.keys())
-        placeholders = ", ".join(["?"] * len(data))
-        sql = f"INSERT INTO {self.model.__tablename__} ({columns}) VALUES ({placeholders})"
+        # Fetch column names from the cursor description
+        column_names = [description[0] for description in cursor.description]
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()))
-            self.connection.commit()
-            row_id = cursor.lastrowid
-            return self.select(id=row_id)[0]  # Retrieve the inserted row
+        # Map rows to model instances
+        result = []
+        for row in rows:
+            row_dict = dict(zip(column_names, row))
+            result.append(model(**row_dict))
+
+        return result
+
+    def insert(self, model) -> T:
+        columns = ", ".join(vars(model).keys())
+        placeholders = ", ".join(["?"] * len(vars(model)))
+        sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders})"
+
+        cursor = self.connection.cursor()
+        cursor.execute(sql, tuple(vars(model).values()))
+        self.connection.commit()
+        row_id = cursor.lastrowid
+        rv = self.select(model=model.__class__, id=row_id)[
+            0
+        ]  # Retrieve the inserted row
+        # self.connection.close()
+        return rv
 
     def update(self, obj_id: Any, **data) -> Optional[T]:
         set_clause = ", ".join([f"{k} = ?" for k in data.keys()])
@@ -77,16 +102,12 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         columns = []
         for field, field_type in model.__annotations__.items():
             sql_type = self.get_sql_type(field_type)
-            if field == "id":
-                sql_type += " PRIMARY KEY AUTOINCREMENT"
+            if field == "id":  # Handle the primary key case
+                sql_type = "INTEGER PRIMARY KEY AUTOINCREMENT"
             columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
-
-        # with self.connection.cursor() as cursor:
-        #     cursor.execute(sql)
-        #     self.connection.commit()
 
         cursor = self.connection.cursor()  # Get the cursor
         cursor.execute(sql)  # Execute the SQL
@@ -106,9 +127,11 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         return mapping.get(python_type, "TEXT")
 
     def check_tables(self):
-        """Checks and prints out the names of all tables in the SQLite database."""
+        """Checks and prints out the names of all tables in the SQLite database (excluding system tables)."""
         cursor = self.connection.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+        cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name != 'sqlite_sequence';"
+        )
         tables = cursor.fetchall()
         print("Tables in the database:")
         for table in tables:

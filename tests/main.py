@@ -5,6 +5,8 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 
+from zprp_orm_group_1_2024z.session.session import Session
+
 DB_SETTINGS = {
     "host": "127.0.0.1",
     "port": "5432",
@@ -41,11 +43,13 @@ DB_SETTINGS = {
 def main():
     class A(BaseModel):
         __tablename__ = "table_a"
+        id: Optional[PrimaryKey] = Field(default=0)
         field1: str
         field2: str
 
     class B(A):
         __tablename__ = "table_b"
+
         f1: int
         f2: int
 
@@ -53,6 +57,14 @@ def main():
     engine.set_connection(":memory:")
 
     BaseModel.create_tables(engine)
+
+    temp = A(field1="abc", field2="abcd")
+    with Session(engine) as session:
+        session.insert(temp)
+
+    engine.check_tables()
+    results = engine.select(A)
+    print(results)
 
 
 if __name__ == "__main__":

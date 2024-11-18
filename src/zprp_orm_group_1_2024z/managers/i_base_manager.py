@@ -1,4 +1,4 @@
-from abc import ABC, abstractmethod
+from abc import ABC, abstractmethod, abstractproperty
 from typing import List, Type, Any, Optional, TypeVar
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic.main import BaseModel
@@ -8,6 +8,14 @@ T = TypeVar("T", bound=PydanticBaseModel)
 
 class BaseManagerInterface(ABC):
 
+    @property
+    @abstractmethod
+    def connection(self):
+        """
+        Connection property
+        """
+        pass
+
     @abstractmethod
     def select(self, *fields: str, **conditions) -> List[BaseModel]:
         """
@@ -16,7 +24,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def insert(self, **data) -> BaseModel:
+    def insert(self, model: Type[T]) -> BaseModel:
         """
         Insert a new record into the database
         """
