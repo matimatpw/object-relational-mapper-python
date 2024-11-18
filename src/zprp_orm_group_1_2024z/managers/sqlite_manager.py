@@ -11,6 +11,9 @@ T = TypeVar("T", bound=BaseModel)
 class SQLiteBaseManager(Generic[T], BaseManagerInterface):
     connection = None
 
+    def __init__(self):
+        pass
+
     @classmethod
     def set_connection(cls, database_path: str):
         """Sets up the connection to the SQLite database."""
@@ -19,9 +22,6 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
             cls.connection.row_factory = (
                 sqlite3.Row
             )  # Enables dict-like access for rows
-
-    def __init__(self, model: Type[T]):
-        self.model = model
 
     def select(self, *fields: str, **conditions) -> List[BaseModel]:
         fields_str = ", ".join(fields) if fields else "*"
@@ -72,21 +72,26 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def create_table(self):
+    def create_table(self, model):
         """Creates the table for the given model."""
         columns = []
-        for field, field_type in self.model.__annotations__.items():
+        for field, field_type in model.__annotations__.items():
             sql_type = self.get_sql_type(field_type)
             if field == "id":
                 sql_type += " PRIMARY KEY AUTOINCREMENT"
             columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
-        sql = f"CREATE TABLE IF NOT EXISTS {self.model.__tablename__} ({columns_str})"
+        sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql)
-            self.connection.commit()
+        # with self.connection.cursor() as cursor:
+        #     cursor.execute(sql)
+        #     self.connection.commit()
+
+        cursor = self.connection.cursor()  # Get the cursor
+        cursor.execute(sql)  # Execute the SQL
+        self.connection.commit()  # Commit the transaction
+        cursor.close()  # Close the cursor manually
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
@@ -99,3 +104,13 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
             dict: "TEXT",  # SQLite lacks a JSON type natively
         }
         return mapping.get(python_type, "TEXT")
+
+    def check_tables(self):
+        """Checks and prints out the names of all tables in the SQLite database."""
+        cursor = self.connection.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+        tables = cursor.fetchall()
+        print("Tables in the database:")
+        for table in tables:
+            print(table[0])
+        cursor.close()
