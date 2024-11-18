@@ -44,7 +44,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def create_table(self):
+    def create_table(self, model: Type[T]):
         """
         Create a table for the model in the database.
         """
