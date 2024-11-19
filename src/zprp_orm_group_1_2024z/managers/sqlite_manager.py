@@ -133,7 +133,7 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            Optional[PrimaryKey]: "INTEGER PRIMARY KEY AUTOINCREMENT",
+            Optional[int]: "INTEGER PRIMARY KEY AUTOINCREMENT",
             int: "INTEGER",
             str: "TEXT",
             float: "REAL",

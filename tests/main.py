@@ -45,13 +45,13 @@ DB_SETTINGS = {
 def main():
     class A(BaseModel):
         __tablename__ = "table_a"
-        id: Optional[PrimaryKey] = Field( default=None)
+        id: Optional[int] = Field( default=None)
         field1: str
         field2: str
 
     class B(A):
         __tablename__ = "table_b"
-        id: Optional[PrimaryKey] = Field( default=None)
+        id: Optional[int] = Field( default=None)
         f1: int
         f2: int
 
@@ -64,8 +64,8 @@ def main():
     BaseModel.create_tables(engine)
 
     with Session(engine) as session:
-        # for x in range(3):
-        #     temp = A(field1="a"*x, field2=random.choice([1,2,3])) #fiel1 is random string
+        for x in range(5):
+            temp = A(field1="a"*x, field2=random.choice([1,2,3])) #fiel1 is random string
         session.insert(temp)
         session.insert(temp2)
 

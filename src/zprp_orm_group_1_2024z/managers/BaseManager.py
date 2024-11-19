@@ -91,7 +91,6 @@ class BaseManager(Generic[T]):
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            PrimaryKey: "SERIAL PRIMARY KEY",
             str: "TEXT",
             int: "INTEGER",
             float: "REAL",
