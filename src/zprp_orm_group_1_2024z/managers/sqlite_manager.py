@@ -1,12 +1,15 @@
 import sqlite3
 from typing import Any, Generic, List, Optional, Type, TypeVar
 
+import logging
 from pydantic import BaseModel
 
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 
 T = TypeVar("T", bound=BaseModel)
 
+logging.basicConfig(level=logging.DEBUG)
 
 class SQLiteBaseManager(Generic[T], BaseManagerInterface):
     connection = None
@@ -101,23 +104,36 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         """Creates the table for the given model."""
         columns = []
         for field, field_type in model.__annotations__.items():
+            # logging.info("field, field_type")
+            # logging.info(field)
+            # logging.info(field_type)
+            # logging.info(f"model.__annotations__ == {model.__annotations__}")
+
+
             sql_type = self.get_sql_type(field_type)
             if field == "id":  # Handle the primary key case
-                sql_type = "INTEGER PRIMARY KEY AUTOINCREMENT"
+                sql_type = f"INTEGER PRIMARY KEY AUTOINCREMENT"
+                # logging.info(f"field: {field}, sql_type: {sql_type}")
             columns.append(f"{field} {sql_type}")
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
-
+        # print(sql)
         cursor = self.connection.cursor()  # Get the cursor
+
         cursor.execute(sql)  # Execute the SQL
         self.connection.commit()  # Commit the transaction
+        cursor.execute(f"PRAGMA table_info({model.__tablename__})")
+        for row in cursor.fetchall():
+            print(dict(row))
+        # print(cursor.fetchall())
         cursor.close()  # Close the cursor manually
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
+            Optional[PrimaryKey]: "INTEGER PRIMARY KEY AUTOINCREMENT",
             int: "INTEGER",
             str: "TEXT",
             float: "REAL",
@@ -137,3 +153,14 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         for table in tables:
             print(table[0])
         cursor.close()
+
+    def get_atribs_info(self,model):
+        """Prints out the names and types of all columns in the table."""
+        cursor = self.connection.cursor()
+        cursor.execute(f"PRAGMA table_info({model.__tablename__})")
+        columns = cursor.fetchall()
+        print(f"Columns in the table:{model.__tablename__}")
+        for column in columns:
+            print(column[1], column[2])
+        cursor.close()
+

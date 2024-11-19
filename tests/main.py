@@ -1,9 +1,11 @@
+# from pydantic import Field
 from pydantic import Field
 from zprp_orm_group_1_2024z.managers.BaseManager import BaseManager
 from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteBaseManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
+import random
 
 from zprp_orm_group_1_2024z.session.session import Session
 
@@ -43,25 +45,32 @@ DB_SETTINGS = {
 def main():
     class A(BaseModel):
         __tablename__ = "table_a"
-        id: Optional[PrimaryKey] = Field(default=0)
+        id: Optional[PrimaryKey] = Field( default=None)
         field1: str
         field2: str
 
     class B(A):
         __tablename__ = "table_b"
-
+        id: Optional[PrimaryKey] = Field( default=None)
         f1: int
         f2: int
 
     engine = SQLiteBaseManager()
     engine.set_connection(":memory:")
 
+    temp = A(field1="abc", field2="abcd")
+    temp2 = A(field1="abc", field2="abcd")
+
     BaseModel.create_tables(engine)
 
-    temp = A(field1="abc", field2="abcd")
     with Session(engine) as session:
+        # for x in range(3):
+        #     temp = A(field1="a"*x, field2=random.choice([1,2,3])) #fiel1 is random string
         session.insert(temp)
+        session.insert(temp2)
 
+    engine.get_atribs_info(temp)
+    engine.get_atribs_info(temp2)
     engine.check_tables()
     results = engine.select(A)
     print(results)

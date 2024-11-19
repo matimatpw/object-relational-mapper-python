@@ -37,4 +37,5 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     @classmethod
     def create_tables(cls, engine: BaseManagerInterface):
         for subclass in BaseModelMeta.subclasses:
+            print(f'SUBCLASS= {subclass}')
             engine.create_table(subclass)
