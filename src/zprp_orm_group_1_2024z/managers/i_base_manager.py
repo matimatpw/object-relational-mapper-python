@@ -1,10 +1,9 @@
-from abc import ABC, abstractmethod, abstractproperty
+from abc import ABC, abstractmethod
 from typing import List, Type, Any, Optional, TypeVar
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic.main import BaseModel
 
 T = TypeVar("T", bound=PydanticBaseModel)
-
 
 class BaseManagerInterface(ABC):
 
@@ -55,6 +54,13 @@ class BaseManagerInterface(ABC):
     def create_table(self, model: Type[T]):
         """
         Create a table for the model in the database.
+        """
+        pass
+
+    @abstractmethod
+    def clear(self, models: list[BaseModel]):
+        """
+        Deletes schemas and data for given models in database.
         """
         pass
 

@@ -1,14 +1,11 @@
 import sqlite3
-from typing import Any, Generic, List, Optional, Type, TypeVar
-
-from pydantic import BaseModel
-
+from typing import Any, Generic, Optional, Type, TypeVar
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
-
-class SQLiteBaseManager(Generic[T], BaseManagerInterface):
+class SQLiteManager(Generic[T], BaseManagerInterface):
     connection = None
 
     def __init__(self):
@@ -114,18 +111,6 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         self.connection.commit()  # Commit the transaction
         cursor.close()  # Close the cursor manually
 
-    @staticmethod
-    def get_sql_type(python_type: Type) -> str:
-        """Converts a Python type to an SQL type."""
-        mapping = {
-            int: "INTEGER",
-            str: "TEXT",
-            float: "REAL",
-            bool: "BOOLEAN",
-            dict: "TEXT",  # SQLite lacks a JSON type natively
-        }
-        return mapping.get(python_type, "TEXT")
-
     def check_tables(self):
         """Checks and prints out the names of all tables in the SQLite database (excluding system tables)."""
         cursor = self.connection.cursor()
@@ -137,3 +122,18 @@ class SQLiteBaseManager(Generic[T], BaseManagerInterface):
         for table in tables:
             print(table[0])
         cursor.close()
+
+    def clear(self, models: list[BaseModel]):
+        pass
+
+    @staticmethod
+    def get_sql_type(python_type: Type) -> str:
+        """Converts a Python type to an SQL type."""
+        mapping = {
+            int: "INTEGER",
+            str: "TEXT",
+            float: "REAL",
+            bool: "BOOLEAN",
+            dict: "TEXT",
+        }
+        return mapping.get(python_type, "TEXT")
