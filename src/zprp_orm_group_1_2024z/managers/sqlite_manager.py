@@ -49,8 +49,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         # Map rows to model instances
         result = []
         for row in rows:
-            row_dict = dict(zip(column_names, row))
-            result.append(model(**row_dict))
+            result.append(model(*row))
 
         return result
 
@@ -63,9 +62,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         cursor.execute(sql, tuple(vars(model).values()))
         self.connection.commit()
         row_id = cursor.lastrowid
-        rv = self.select(model=model.__class__, id=row_id)[
-            0
-        ]  # Retrieve the inserted row
+        rv = self.select(model=model.__class__, id=row_id)[0] # Retrieve the inserted row
         # self.connection.close()
         return rv
 

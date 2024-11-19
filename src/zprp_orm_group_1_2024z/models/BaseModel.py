@@ -28,16 +28,13 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         2. `BaseModel(*args)` where args match the field order defined in the model.
         """
         if args and not kwargs:
-            # Get field names from the model's schema
             field_names = self.__annotations__.keys()
             if len(args) != len(field_names):
                 raise ValueError(
                     f"Expected {len(field_names)} arguments, got {len(args)}"
                 )
-            # Create kwargs from args by zipping field names and argument values
             kwargs = dict(zip(field_names, args))
 
-        # Call Pydantic's default constructor with the combined kwargs
         super().__init__(**kwargs)
 
 
