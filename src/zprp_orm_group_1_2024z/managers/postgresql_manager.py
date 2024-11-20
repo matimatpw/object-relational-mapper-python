@@ -1,5 +1,6 @@
 import psycopg2
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
@@ -137,12 +138,12 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                 cursor.execute(f"DROP TABLE {model.__tablename__};")
             self.connection.commit()
 
-    def exec(self, statement: str):
+    def exec(self, select: Select):
         """
         Executes given SQL statement
         """
         with self.connection.cursor() as cursor:
-            cursor.execute(statement)
+            cursor.execute(select.statement)
             return cursor.fetchall()
 
     @staticmethod

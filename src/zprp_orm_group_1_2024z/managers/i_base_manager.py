@@ -3,9 +3,12 @@ from typing import List, Type, Any, Optional, TypeVar
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic.main import BaseModel
 
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+
 T = TypeVar("T", bound=PydanticBaseModel)
 
 class BaseManagerInterface(ABC):
+    manager_type: ManagerType = None
 
     @property
     @abstractmethod
@@ -58,6 +61,13 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
+    def check_tables(self):
+        """
+        Checks and prints out the names of all tables in the PostgreSQL database.
+        """
+        pass
+
+    @abstractmethod
     def clear(self, models: list[BaseModel]):
         """
         Deletes schemas and data for given models in database.
@@ -65,7 +75,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def exec(self, statement: str):
+    def exec(self, select):
         """
         Executes given SQL statement
         """

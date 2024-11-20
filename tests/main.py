@@ -1,9 +1,11 @@
-from zprp_orm_group_1_2024z.crud.select_builder import SelectBuilder
+from zprp_orm_group_1_2024z.crud.select import select
+from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
+from pprint import pprint
 
 
 POSTGRESQL_DB_SETTINGS = {
@@ -29,11 +31,8 @@ class Hero(BaseModel):
     # team_id: int = Field(foreign_key="teams.id")
     # team: Team = Relationship(back_populates="teams")
 
-
-def main():
-    # engine = create_engine("SQLITE", ":memory:")
-    engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    # engine = create_engine("MYSQL", ":memory:")
+def run_test_statements(engine: BaseManagerInterface):
+    print(f"{engine.manager_type.name} results:\n")
     BaseModel.create_tables(engine)
 
     team1 = Team(field1="abc", field2="abcd")
@@ -44,17 +43,29 @@ def main():
         session.insert(team1)
         session.insert(team2)
         session.insert(hero1)
-        statement = SelectBuilder("*")._from(Team).fetch_all()
-        print(statement)
+        statement = select(Team).fetch_one()
         result = session.exec(statement)
-        print(result)
+        pprint(result)
 
-    engine.check_tables()
-    teams = engine.select(Team)
-    print(teams)
-    heroes = engine.select(Hero)
-    print(heroes)
+    with Session(engine) as session2:
+        engine.check_tables()
+        teams = session2.select(Team)
+        pprint(teams)
+        heroes = session2.select(Hero)
+        pprint(heroes)
     engine.clear([Team, Hero])
+
+def main():
+    sqlite_engine = create_engine("SQLITE", ":memory:")
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # mysql_engine = create_engine("MYSQL", ":memory:")
+
+    run_test_statements(sqlite_engine)
+    print("\n\n\n")
+    run_test_statements(postgresql_engine)
+    # print("\n\n\n\n\n")
+    # run_test_statements(mysql_engine)
+
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import sqlite3
 from typing import Any, Generic, Optional, Type, TypeVar
+from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
@@ -127,12 +128,17 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
     def clear(self, models: list[BaseModel]):
         pass
 
-    def exec(self, statement: str):
+    def exec(self, select: Select) -> list[T]:
         """
         Executes given SQL statement
         """
         cursor = self.connection.cursor()
-        return cursor.execute(statement).fetchall()
+        rows = cursor.execute(select.statement).fetchall()
+        result = []
+        for row in rows:
+            result.append(select.model(*row))
+
+        return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
