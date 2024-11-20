@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.9.2",
     "mysql-connector-python>=9.0.0",
     "psycopg2-binary>=2.9.10",
+    "pytest>=8.3.3",
 ]
 requires-python = "==3.12.*"
 readme = "README.md"
@@ -19,4 +20,5 @@ license = {text = "MIT"}
 distribution = false
 
 [tool.pdm.scripts]
-run_script = { cmd = "python3 tests/main.py" }
+start = { cmd = "python3 src/zprp_orm_group_1_2024z/main.py" }
+test = { cmd = "pytest" }

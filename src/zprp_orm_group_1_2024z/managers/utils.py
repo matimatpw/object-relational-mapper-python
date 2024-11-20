@@ -1,19 +1,52 @@
-from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteManager
-from zprp_orm_group_1_2024z.managers.postgresql_manager import PostgreSQLManager
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.managers.mysql_manager import MySQLManager
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
-def create_engine(database_type: str, *args, **kwargs) -> BaseManagerInterface:
-    engine = None
-    if database_type == ManagerType.SQLITE.name:
-        engine = SQLiteManager()
-        engine.set_connection(args[0])
-    if database_type == ManagerType.POSTGRESQL.name:
-        engine = PostgreSQLManager()
-        engine.set_connection(args[0])
-    if database_type == ManagerType.MYSQL.name:
-        engine = MySQLManager()
-        engine.set_connection(args[0])
-    return engine
+def get_column_decorators(manager_type: ManagerType, fieldInfo: FieldInfo):
+    if manager_type == ManagerType.SQLITE:
+        return get_sqlite_column_decorators(fieldInfo)
+    if manager_type == ManagerType.POSTGRESQL:
+        return get_postgresql_column_decorators(fieldInfo)
+    if manager_type == ManagerType.MYSQL:
+        return get_mysql_column_decorators(fieldInfo)
 
+def get_sqlite_column_decorators(fieldInfo: FieldInfo):
+    column_decorators: str = ""
+    if fieldInfo.primary_key:
+        column_decorators += " PRIMARY KEY"
+    if fieldInfo.nullable:
+        column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
+    return column_decorators
+
+def get_postgresql_column_decorators(fieldInfo: FieldInfo):
+    column_decorators: str = ""
+    if fieldInfo.primary_key:
+        column_decorators += " PRIMARY KEY"
+    if fieldInfo.nullable:
+        column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
+    return column_decorators
+
+def get_mysql_column_decorators(fieldInfo: FieldInfo):
+    column_decorators: str = ""
+    if fieldInfo.primary_key:
+        column_decorators += " PRIMARY KEY"
+    if fieldInfo.nullable:
+        column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
+    return column_decorators

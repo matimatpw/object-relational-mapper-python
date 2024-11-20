@@ -1,0 +1,76 @@
+from zprp_orm_group_1_2024z.crud.select import select
+from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
+from zprp_orm_group_1_2024z.managers.engine import create_engine
+from zprp_orm_group_1_2024z.session.session import Session
+from zprp_orm_group_1_2024z.models.Field import Field, Relationship
+from pprint import pprint
+
+
+POSTGRESQL_DB_SETTINGS = {
+    "host": "127.0.0.1",
+    "port": "5432",
+    "database": "postgres",
+    "user": "postgres",
+    "password": "postgres",
+}
+
+class Team(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: str = Field()
+    field2: str = Field()
+
+class Hero(BaseModel):
+    __tablename__ = "heroes"
+
+    id: int = Field(primary_key=True)
+    f1: int = Field(default=0)
+    f2: int = Field(default=0)
+    # team_id: int = Field(foreign_key="teams.id")
+    # team: Team = Relationship(back_populates="teams")
+
+def run_test_statements(engine: BaseManagerInterface):
+    print(f"{engine.manager_type.name} results:\n")
+    BaseModel.create_tables(engine)
+
+    team1 = Team(field1="abc", field2="abcd")
+    team2 = Team(field1="abc", field2="abcdasdsad")
+    hero1 = Hero(f1=12, f2=143)
+
+    with Session(engine) as session:
+        session.insert(team1)
+        session.insert(team2)
+        session.insert(hero1)
+        statement = select(Team).fetch_one()
+        result = session.exec(statement)
+        pprint(result)
+
+    with Session(engine) as session2:
+        tables = engine.get_tables()
+        print("Tables in database:")
+        for table in tables:
+            print(table)
+        teams = session2.select(Team)
+        pprint(teams)
+        heroes = session2.select(Hero)
+        pprint(heroes)
+    engine.clear([Team, Hero])
+
+def main():
+    sqlite_engine = create_engine("SQLITE", ":memory:")
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # mysql_engine = create_engine("MYSQL", ":memory:")
+
+    run_test_statements(sqlite_engine)
+    print("\n\n\n")
+    run_test_statements(postgresql_engine)
+    # print("\n\n\n\n\n")
+    # run_test_statements(mysql_engine)
+
+
+
+if __name__ == "__main__":
+    main()
+

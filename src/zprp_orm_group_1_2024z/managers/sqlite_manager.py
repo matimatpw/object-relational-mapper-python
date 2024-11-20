@@ -1,12 +1,16 @@
 import sqlite3
 from typing import Any, Generic, Optional, Type, TypeVar
+from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=BaseModel)
 
 class SQLiteManager(Generic[T], BaseManagerInterface):
     connection = None
+    manager_type = ManagerType.SQLITE
 
     def __init__(self):
         pass
@@ -91,14 +95,15 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def create_table(self, model):
+    def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
         columns = []
-        for field, field_type in model.__annotations__.items():
-            sql_type = self.get_sql_type(field_type)
-            if field == "id":  # Handle the primary key case
-                sql_type = "INTEGER PRIMARY KEY AUTOINCREMENT"
-            columns.append(f"{field} {sql_type}")
+        for field, field_info in model.model_fields.items():
+            field_type = field_info.annotation
+            sql_type = self.__class__.get_sql_type(field_type)
+            column_string = f"{field} {sql_type}"
+            column_string += get_column_decorators(self.manager_type, field_info)
+            columns.append(column_string)
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
@@ -108,20 +113,31 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         self.connection.commit()  # Commit the transaction
         cursor.close()  # Close the cursor manually
 
-    def check_tables(self):
-        """Checks and prints out the names of all tables in the SQLite database (excluding system tables)."""
+    def get_tables(self):
+        """
+        Returns names of all tables in the database.
+        """
         cursor = self.connection.cursor()
         cursor.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name != 'sqlite_sequence';"
         )
         tables = cursor.fetchall()
-        print("Tables in the database:")
-        for table in tables:
-            print(table[0])
-        cursor.close()
+        return [table_name[0] for table_name in tables]
 
-    def clear(self, models: list[BaseModel]):
+    def clear(self, models):
         pass
+
+    def exec(self, select: Select):
+        """
+        Executes given SQL statement
+        """
+        cursor = self.connection.cursor()
+        rows = cursor.execute(select.statement).fetchall()
+        result = []
+        for row in rows:
+            result.append(select.model(*row))
+
+        return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:

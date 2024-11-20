@@ -1,12 +1,16 @@
 import psycopg2
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
 class PostgreSQLManager(Generic[T], BaseManagerInterface):
     connection = None
+    manager_type = ManagerType.POSTGRESQL
 
     def __init__(self):
         pass
@@ -52,12 +56,22 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         return result
 
     def insert(self, model) -> T:
-        columns = ", ".join(vars(model).keys())
-        placeholders = ", ".join(["%s"] * len(vars(model)))
-        sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders}) RETURNING *"
+        columns = []
+        placeholders = []
+        values = []
+        for field_name, field_info in model.__fields__.items():
+            if field_info.primary_key:
+                continue
+            columns.append(field_name)
+            placeholders.append("%s")
+            values.append(getattr(model, field_name))
+
+        columns_str = ", ".join(columns)
+        placeholders_str = ", ".join(placeholders)
+        sql = f"INSERT INTO {model.__tablename__} ({columns_str}) VALUES ({placeholders_str}) RETURNING *"
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(vars(model).values()))
+            cursor.execute(sql, tuple(values))
             row = cursor.fetchone()
             self.connection.commit()
 
@@ -93,11 +107,12 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model."""
         columns = []
-        for field, field_type in model.__annotations__.items():
-            sql_type = self.get_sql_type(field_type)
-            if field == "id":  # Handle the primary key case
-                sql_type = "SERIAL PRIMARY KEY"
-            columns.append(f"{field} {sql_type}")
+        for field, field_info in model.model_fields.items():
+            field_type = field_info.annotation
+            sql_type = "SERIAL" if field_info.primary_key else self.__class__.get_sql_type(field_type)
+            column_string = f"{field} {sql_type}"
+            column_string += get_column_decorators(self.manager_type, field_info)
+            columns.append(column_string)
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
@@ -106,22 +121,30 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             cursor.execute(sql)
             self.connection.commit()
 
-    def check_tables(self):
-        """Checks and prints out the names of all tables in the PostgreSQL database."""
+    def get_tables(self):
+        """
+        Returns names of all tables in the database.
+        """
         with self.connection.cursor() as cursor:
             cursor.execute(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema='public';"
             )
             tables = cursor.fetchall()
-            print("Tables in the database:")
-            for table in tables:
-                print(table[0])
+            return [table_name[0] for table_name in tables]
 
-    def clear(self, models: list[BaseModel]):
+    def clear(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
                 cursor.execute(f"DROP TABLE {model.__tablename__};")
             self.connection.commit()
+
+    def exec(self, select: Select):
+        """
+        Executes given SQL statement
+        """
+        with self.connection.cursor() as cursor:
+            cursor.execute(select.statement)
+            return cursor.fetchall()
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
