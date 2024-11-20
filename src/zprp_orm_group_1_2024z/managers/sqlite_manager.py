@@ -127,6 +127,13 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
     def clear(self, models: list[BaseModel]):
         pass
 
+    def exec(self, statement: str):
+        """
+        Executes given SQL statement
+        """
+        cursor = self.connection.cursor()
+        return cursor.execute(statement).fetchall()
+
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""

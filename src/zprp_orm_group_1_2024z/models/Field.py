@@ -1,6 +1,7 @@
 from types import NoneType
 from typing import Any, Optional, Union
 from pydantic.fields import FieldInfo as PydanticFieldInfo
+from pydantic._internal._repr import Representation
 
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
@@ -23,9 +24,17 @@ class FieldInfo(PydanticFieldInfo):
         self.unique = unique
 
 
-class RelationshipInfo:
-    def __init__(self) -> NoneType:
-        pass
+class RelationshipInfo(Representation):
+    def __init__(
+        self,
+        *,
+        back_populates: Optional[str] = None,
+        cascade_delete: Optional[bool] = False,
+        link_model: Optional[Any] = None
+    ) -> NoneType:
+        self.back_populates = back_populates
+        self.cascade_delete = cascade_delete
+        self.link_model = link_model
 
 
 def Field(
@@ -49,6 +58,14 @@ def Field(
 
 
 def Relationship(
-
+    *,
+    back_populates: Optional[str] = None,
+    cascade_delete: Optional[bool] = False,
+    link_model: Optional[Any] = None
 ) -> Any:
-    pass
+    relationship_info = RelationshipInfo(
+        back_populates=back_populates,
+        cascade_delete=cascade_delete,
+        link_model=link_model
+    )
+    return relationship_info

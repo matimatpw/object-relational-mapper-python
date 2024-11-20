@@ -137,6 +137,14 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                 cursor.execute(f"DROP TABLE {model.__tablename__};")
             self.connection.commit()
 
+    def exec(self, statement: str):
+        """
+        Executes given SQL statement
+        """
+        with self.connection.cursor() as cursor:
+            cursor.execute(statement)
+            return cursor.fetchall()
+
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""

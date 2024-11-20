@@ -64,6 +64,13 @@ class BaseManagerInterface(ABC):
         """
         pass
 
+    @abstractmethod
+    def exec(self, statement: str):
+        """
+        Executes given SQL statement
+        """
+        pass
+
     @staticmethod
     @abstractmethod
     def get_sql_type(python_type: Type) -> str:
