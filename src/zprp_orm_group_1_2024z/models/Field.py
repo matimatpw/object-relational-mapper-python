@@ -1,4 +1,3 @@
-from types import NoneType
 from typing import Any, Optional, Union
 from pydantic.fields import FieldInfo as PydanticFieldInfo
 from pydantic._internal._repr import Representation
@@ -31,7 +30,7 @@ class RelationshipInfo(Representation):
         back_populates: Optional[str] = None,
         cascade_delete: Optional[bool] = False,
         link_model: Optional[Any] = None
-    ) -> NoneType:
+    ) -> None:
         self.back_populates = back_populates
         self.cascade_delete = cascade_delete
         self.link_model = link_model
@@ -40,10 +39,10 @@ class RelationshipInfo(Representation):
 def Field(
     default: Any = None,
     *,
-    primary_key: Union[bool, NoneType] = None,
+    primary_key: Union[bool, None] = None,
     foreign_key: Any = None,
-    nullable: Union[bool, NoneType] = None,
-    unique: Union[bool, NoneType] = None,
+    nullable: Union[bool, None] = None,
+    unique: Union[bool, None] = None,
     ondelete: Union[str, None] = None
 ) -> Any:
     field_info = FieldInfo(

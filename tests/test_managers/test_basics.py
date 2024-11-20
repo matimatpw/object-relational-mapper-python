@@ -4,6 +4,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.Field import Field
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModelMeta
 
 # Define mock models
 class MockModel(BaseModel):
@@ -16,20 +17,19 @@ class MockModel(BaseModel):
 def setup_engine():
     """Fixture to set up the SQLite engine and mock model."""
     engine = create_engine("SQLITE", ":memory:")
-    BaseModel.create_tables(engine)  # Create tables for all models
-    yield engine  # Provide the engine to tests
-    engine.clear([MockModel])  # Clean up after tests
+    print(BaseModel.classes)
+    BaseModel.create_tables(engine)
+    return engine
 
 def test_create_table(setup_engine):
     """Test table creation."""
     engine = setup_engine
 
-    with engine.connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-            (MockModel.__tablename__,),
-        )
-        result = cursor.fetchone()
+    BaseModel.create_tables(engine)
+
+    result = None
+    with Session(engine) as session:
+        result = session.get_tables()
 
     assert result is not None, "Table should be created successfully"
     assert result[0] == MockModel.__tablename__, "Table name should match __tablename__"
@@ -56,3 +56,4 @@ def test_create_engine():
     assert engine is not None, "Engine should be created"
     assert engine.manager_type == SQLiteManager.manager_type, "Engine should use SQLite"
     assert engine.connection is not None, "Engine should have an active connection"
+    BaseModelMeta.subclasses = []

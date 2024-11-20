@@ -121,18 +121,18 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             cursor.execute(sql)
             self.connection.commit()
 
-    def check_tables(self):
-        """Checks and prints out the names of all tables in the PostgreSQL database."""
+    def get_tables(self):
+        """
+        Returns names of all tables in the database.
+        """
         with self.connection.cursor() as cursor:
             cursor.execute(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema='public';"
             )
             tables = cursor.fetchall()
-            print("Tables in the database:")
-            for table in tables:
-                print(table[0])
+            return [table_name[0] for table_name in tables]
 
-    def clear(self, models: list[BaseModel]):
+    def clear(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
                 cursor.execute(f"DROP TABLE {model.__tablename__};")

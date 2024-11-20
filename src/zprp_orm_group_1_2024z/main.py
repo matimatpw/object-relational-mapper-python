@@ -48,7 +48,10 @@ def run_test_statements(engine: BaseManagerInterface):
         pprint(result)
 
     with Session(engine) as session2:
-        engine.check_tables()
+        tables = engine.get_tables()
+        print("Tables in database:")
+        for table in tables:
+            print(table)
         teams = session2.select(Team)
         pprint(teams)
         heroes = session2.select(Hero)

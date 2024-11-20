@@ -61,14 +61,14 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def check_tables(self):
+    def get_tables(self):
         """
-        Checks and prints out the names of all tables in the PostgreSQL database.
+        Returns names of all tables in the database.
         """
         pass
 
     @abstractmethod
-    def clear(self, models: list[BaseModel]):
+    def clear(self, models):
         """
         Deletes schemas and data for given models in database.
         """

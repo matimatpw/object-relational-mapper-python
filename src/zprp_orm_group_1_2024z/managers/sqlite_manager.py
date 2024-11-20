@@ -113,22 +113,21 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         self.connection.commit()  # Commit the transaction
         cursor.close()  # Close the cursor manually
 
-    def check_tables(self):
-        """Checks and prints out the names of all tables in the SQLite database (excluding system tables)."""
+    def get_tables(self):
+        """
+        Returns names of all tables in the database.
+        """
         cursor = self.connection.cursor()
         cursor.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name != 'sqlite_sequence';"
         )
         tables = cursor.fetchall()
-        print("Tables in the database:")
-        for table in tables:
-            print(table[0])
-        cursor.close()
+        return [table_name[0] for table_name in tables]
 
-    def clear(self, models: list[BaseModel]):
+    def clear(self, models):
         pass
 
-    def exec(self, select: Select) -> list[T]:
+    def exec(self, select: Select):
         """
         Executes given SQL statement
         """

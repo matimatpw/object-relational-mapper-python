@@ -7,7 +7,6 @@ class Session:
     def __init__(self, engine: BaseManagerInterface):
         self.engine = engine
         self.connection = None
-        self.pending_objects = []
 
     def __enter__(self):
         if self.engine.connection is None:
@@ -47,6 +46,9 @@ class Session:
             raise ValueError("No active connection to commit.")
         self.connection.commit()
         self.connection.cursor().execute("BEGIN")
+
+    def get_tables(self):
+        return self.engine.get_tables()
 
     def rollback(self):
         """

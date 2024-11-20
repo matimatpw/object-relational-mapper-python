@@ -20,4 +20,5 @@ license = {text = "MIT"}
 distribution = false
 
 [tool.pdm.scripts]
-run_script = { cmd = "python3 tests/main.py" }
+start = { cmd = "python3 src/zprp_orm_group_1_2024z/main.py" }
+test = { cmd = "pytest" }
