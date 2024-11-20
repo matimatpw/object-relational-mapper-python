@@ -46,7 +46,7 @@ class Session:
         if self.connection is None:
             raise ValueError("No active connection to commit.")
         self.connection.commit()
-        self.connection.begin()
+        self.connection.cursor().execute("BEGIN")
 
     def rollback(self):
         """
@@ -55,12 +55,11 @@ class Session:
         if self.connection is None:
             raise ValueError("No active connection to rollback.")
         self.connection.rollback()
-        self.connection.begin()
+        self.connection.cursor().execute("BEGIN")
 
 
     def _start_transaction(self):
         """
         Starts a transaction explicitly for PostgreSQL. SQLite3 handles this automatically.
         """
-        if self.engine.manager_type == ManagerType.POSTGRESQL:
-            self.connection.cursor().execute("BEGIN")  # PostgreSQL explicit transaction start
+        self.connection.cursor().execute("BEGIN")

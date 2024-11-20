@@ -1,9 +1,7 @@
 import pytest
 from typing import Any, ClassVar, Dict, Generic, List, Optional, Type, TypeVar
-from zprp_orm_group_1_2024z.managers.session import CURRENT_MANAGER, Session
 from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteBaseManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.models.Types import PrimaryKey
 from pydantic import Field
 
 
