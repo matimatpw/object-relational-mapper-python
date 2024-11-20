@@ -1,3 +1,4 @@
+from zprp_orm_group_1_2024z.crud.select_builder import SelectBuilder
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 
 
@@ -24,3 +25,6 @@ class Session:
 
     def insert(self, model_instance):
         self.engine.insert(model_instance)
+
+    def exec(self, statement):
+        return self.engine.exec(statement)
