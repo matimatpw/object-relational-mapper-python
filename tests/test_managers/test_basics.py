@@ -17,7 +17,6 @@ class MockModel(BaseModel):
 def setup_engine():
     """Fixture to set up the SQLite engine and mock model."""
     engine = create_engine("SQLITE", ":memory:")
-    print(BaseModel.classes)
     BaseModel.create_tables(engine)
     return engine
 

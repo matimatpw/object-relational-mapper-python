@@ -29,4 +29,5 @@ def test_subclass_registration():
     assert (
         len(BaseModelMeta.subclasses) == 2
     ), "There should be exactly 2 subclasses registered"
+    
     BaseModelMeta.subclasses = temp_subclasses
