@@ -28,8 +28,8 @@ class B(BaseModel):
 
 
 def main():
-    engine = create_engine("SQLITE", ":memory:")
-    # engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # engine = create_engine("SQLITE", ":memory:")
+    engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # engine = create_engine("MYSQL", ":memory:")
     BaseModel.create_tables(engine)
 

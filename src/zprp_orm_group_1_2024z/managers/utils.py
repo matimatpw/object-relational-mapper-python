@@ -11,14 +11,42 @@ def get_column_decorators(manager_type: ManagerType, fieldInfo: FieldInfo):
 
 def get_sqlite_column_decorators(fieldInfo: FieldInfo):
     column_decorators: str = ""
-    if fieldInfo.primary_key is True:
+    if fieldInfo.primary_key:
         column_decorators += " PRIMARY KEY"
-    if fieldInfo.nullable is True:
+    if fieldInfo.nullable:
         column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
     return column_decorators
 
 def get_postgresql_column_decorators(fieldInfo: FieldInfo):
     column_decorators: str = ""
+    if fieldInfo.primary_key:
+        column_decorators += " PRIMARY KEY"
+    if fieldInfo.nullable:
+        column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
+    return column_decorators
 
 def get_mysql_column_decorators(fieldInfo: FieldInfo):
     column_decorators: str = ""
+    if fieldInfo.primary_key:
+        column_decorators += " PRIMARY KEY"
+    if fieldInfo.nullable:
+        column_decorators += " NOT NULL"
+    if fieldInfo.foreign_key:
+        pass
+    if fieldInfo.unique:
+        pass
+    if fieldInfo.ondelete:
+        pass
+    return column_decorators

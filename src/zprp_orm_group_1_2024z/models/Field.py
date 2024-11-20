@@ -23,6 +23,11 @@ class FieldInfo(PydanticFieldInfo):
         self.unique = unique
 
 
+class RelationshipInfo:
+    def __init__(self) -> NoneType:
+        pass
+
+
 def Field(
     default: Any = None,
     *,
@@ -40,3 +45,10 @@ def Field(
         unique=unique,
         ondelete=ondelete)
     return field_info
+
+
+
+def Relationship(
+
+) -> Any:
+    pass

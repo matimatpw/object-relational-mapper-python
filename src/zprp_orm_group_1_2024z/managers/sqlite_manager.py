@@ -9,6 +9,7 @@ T = TypeVar("T", bound=BaseModel)
 
 class SQLiteManager(Generic[T], BaseManagerInterface):
     connection = None
+    manager_type = ManagerType.SQLITE
 
     def __init__(self):
         pass
@@ -100,7 +101,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             field_type = field_info.annotation
             sql_type = self.__class__.get_sql_type(field_type)
             column_string = f"{field} {sql_type}"
-            column_string += get_column_decorators(ManagerType.SQLITE, field_info)
+            column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
 
         columns_str = ", ".join(columns)
