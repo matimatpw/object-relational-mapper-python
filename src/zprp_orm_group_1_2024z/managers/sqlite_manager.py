@@ -2,6 +2,8 @@ import sqlite3
 from typing import Any, Generic, Optional, Type, TypeVar
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -91,14 +93,15 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def create_table(self, model):
+    def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
         columns = []
-        for field, field_type in model.__annotations__.items():
-            sql_type = self.get_sql_type(field_type)
-            if field == "id":  # Handle the primary key case
-                sql_type = "INTEGER PRIMARY KEY AUTOINCREMENT"
-            columns.append(f"{field} {sql_type}")
+        for field, field_info in model.model_fields.items():
+            field_type = field_info.annotation
+            sql_type = self.__class__.get_sql_type(field_type)
+            column_string = f"{field} {sql_type}"
+            column_string += get_column_decorators(ManagerType.SQLITE, field_info)
+            columns.append(column_string)
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"

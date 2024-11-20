@@ -38,7 +38,6 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         super().__init__(**kwargs)
 
 
-
     def __repr__(self):
         attrs_format = ", ".join(
             [f"{field}={repr(value)}" for field, value in self.dict().items()]
