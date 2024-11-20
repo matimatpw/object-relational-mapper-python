@@ -1,9 +1,9 @@
-.PHONY: run_tests run_main
+.PHONY: test, start
 
-run_tests:
+test:
 	# Runs pytest for the specified file
-	pdm run pytest tests/test_managers/simple_tests.py
+	pytest
 
-run_main:
+start:
 	# Runs the main Python script
-	pdm run python tests/main.py
+	pdm run python src/zprp_orm_group_1_2024z/main.py
