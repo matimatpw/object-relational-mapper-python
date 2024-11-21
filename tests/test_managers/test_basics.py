@@ -1,4 +1,5 @@
 import pytest
+from zprp_orm_group_1_2024z.crud.select import select
 from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
@@ -66,3 +67,28 @@ def test_create_engine():
     assert engine.manager_type == SQLiteManager.manager_type, "Engine should use SQLite"
     assert engine.connection is not None, "Engine should have an active connection"
     BaseModelMeta.subclasses = []
+
+
+def test_delete_model_instance():
+    """
+    #TODO: Cannot do this right now, we should tackle the problem with instances kept in database, fix the fixture
+    """
+    # engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # MockModel.create_tables(engine)
+    # # mock_instance = MockModel(name="John Doe", age=30)
+    #
+    # with Session(engine) as session:
+    #     # session.insert(mock_instance)
+    #
+    #     statement = select(MockModel).fetch_one()
+    #     result = session.exec(statement)
+    #     print(result)
+    #     mock_instance = MockModel(*result[0])
+    #     print(mock_instance)
+    #
+    #     # session.delete(mock_instance)
+    #
+    #     statement = select(MockModel).fetch_one()
+    #     result = session.exec(statement)
+    #     print(result)
+    #     assert statement is None
