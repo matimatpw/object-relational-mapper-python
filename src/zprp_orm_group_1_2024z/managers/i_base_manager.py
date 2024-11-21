@@ -1,9 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Type, Any, Optional, TypeVar
 from pydantic import BaseModel as PydanticBaseModel
-from pydantic.main import BaseModel
-
-from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=PydanticBaseModel)
@@ -22,21 +19,21 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def select(self, *fields: str, **conditions) -> List[BaseModel]:
+    def select(self, *fields: str, **conditions) -> List[T]:
         """
         Fetch data from the database based on the given fields and conditions
         """
         pass
 
     @abstractmethod
-    def insert(self, model: Type[T]) -> BaseModel:
+    def insert(self, model: Type[T]) -> T:
         """
         Insert a new record into the database
         """
         pass
 
     @abstractmethod
-    def update(self, obj_id: Any, **data) -> Optional[BaseModel]:
+    def update(self, model: T) -> Optional[T]:
         """
         Update a recrod in the databases by its ID
         """
@@ -50,7 +47,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def delete_one(self, obj_id: Any) -> bool:
+    def delete_one(self, model_instance: T) -> bool:
         """
         Delete a single record by its ID.
         """
@@ -78,7 +75,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def exec(self, select: Select):
+    def exec(self, select):
         """
         Executes given SQL statement
         """
