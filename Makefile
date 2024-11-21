@@ -38,3 +38,6 @@ connect_mysql:
 	# Connects to the MySQL database
 	mysql -h 127.0.0.1 -P 3306 -u user -p
 
+format:
+	# Formats the code using black
+	pdm run black src/zprp_orm_group_1_2024z
