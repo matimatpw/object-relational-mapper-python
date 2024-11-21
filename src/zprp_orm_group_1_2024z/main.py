@@ -52,6 +52,7 @@ class Hero(BaseModel):
 def run_test_statements(engine: BaseManagerInterface):
     print(f"{engine.manager_type.name} results:\n")
     BaseModel.create_tables(engine)
+    print(f"Tables created for:{engine.manager_type.name}")
 
     team1 = Team(field1="abc", field2="abcd")
     team2 = Team(field1="abc", field2="abcdasdsad")
@@ -78,7 +79,7 @@ def run_test_statements(engine: BaseManagerInterface):
 
 def test_mysql(engine: BaseManagerInterface):
     # logging.DEBUG("MYSQL TEST type")
-    print(f"DATABASE -> {engine.manager_type.name} -< CONNECTED\n")
+    print(f"DATABASE -> {engine.manager_type.name} <- CONNECTED")
 
 
 
@@ -87,13 +88,13 @@ def main():
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
-    # run_test_statements(sqlite_engine)
+    run_test_statements(sqlite_engine)
     print("\n\n\n")
     run_test_statements(postgresql_engine)
     print("\n\n\n\n\n")
 
-    # run_test_statements(mysql_engine)
-    # print("\n\n\n\n\n")
+    run_test_statements(mysql_engine)
+    print("\n\n\n\n\n")
 
     test_mysql(sqlite_engine)
     test_mysql(postgresql_engine)
