@@ -74,14 +74,45 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         # self.connection.close()
         return rv
 
-    def update(self, obj_id: Any, **data) -> Optional[T]:
-        set_clause = ", ".join([f"{k} = ?" for k in data.keys()])
-        sql = f"UPDATE {self.model.__tablename__} SET {set_clause} WHERE id = ?"
+    def update(self, model: T) -> Optional[T]:
+        """Update the fields of the given object in the database."""
+        # Extract table name from the object's class
+        table_name = model.__class__.__tablename__
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()) + (obj_id,))
-            self.connection.commit()
-            return self.select(id=obj_id)[0] if cursor.rowcount > 0 else None
+        # Find the primary key field using model_fields
+        primary_key_field = None
+        for field_name, field_info in model.model_fields.items():
+            if getattr(field_info, "primary_key", False):
+                primary_key_field = field_name
+                break
+
+        if not primary_key_field:
+            raise ValueError("No primary key defined on the model class.")
+
+        # Extract the primary key value from the object
+        primary_key_value = getattr(model, primary_key_field, None)
+        if primary_key_value is None:
+            raise ValueError("Primary key value is missing from the object.")
+
+        # Prepare data for the UPDATE statement
+        data = {
+            field: getattr(model, field)
+            for field in model.model_fields
+            if field != primary_key_field
+        }
+        set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
+        sql = f"UPDATE {table_name} SET {set_clause} WHERE {primary_key_field} = ?"
+
+        # Prepare parameters for the SQL query
+        params = tuple(data.values()) + (primary_key_value,)
+
+        # Execute the SQL query
+        cursor = self.connection.cursor()
+        cursor.execute(sql, params)
+        self.connection.commit()
+
+        # Verify if the row was updated, and return the updated object
+        return model if cursor.rowcount > 0 else None
 
     def delete_all(self) -> bool:
         sql = f"DELETE FROM {self.model.__tablename__}"
@@ -91,13 +122,14 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, obj_id: Any) -> bool:
-        sql = f"DELETE FROM {self.model.__tablename__} WHERE id = ?"
+    def delete_one(self, model_instance: BaseModel) -> bool:
+        sql = f"DELETE FROM {model_instance.__tablename__} WHERE id = ?"
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, (obj_id,))
-            self.connection.commit()
-            return cursor.rowcount > 0
+        cursor = self.connection.cursor()
+        print(model_instance)
+        cursor.execute(sql, (model_instance.id,))
+        self.connection.commit()
+        return cursor.rowcount > 0
 
     def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
@@ -154,4 +186,3 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             dict: "TEXT",
         }
         return mapping.get(python_type, "TEXT")
-
