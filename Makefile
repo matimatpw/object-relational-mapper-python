@@ -1,4 +1,4 @@
-.PHONY: test, start
+.PHONY: test, start, install_v, install, uncache, lock
 
 test:
 	# Runs pytest for the specified file
