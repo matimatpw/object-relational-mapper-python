@@ -3,6 +3,7 @@ from typing import List, Type, Any, Optional, TypeVar
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic.main import BaseModel
 
+from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=PydanticBaseModel)
@@ -77,7 +78,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def exec(self, select):
+    def exec(self, select: Select):
         """
         Executes given SQL statement
         """
@@ -88,4 +89,3 @@ class BaseManagerInterface(ABC):
     def get_sql_type(python_type: Type) -> str:
         """Convert a Python type to an SQL type."""
         pass
-
