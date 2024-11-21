@@ -21,7 +21,7 @@ install:
 uncache:
 	pdm cache clear
 
-make lock:
+lock:
 	pdm lock
 
 
