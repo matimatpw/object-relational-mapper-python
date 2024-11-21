@@ -4,15 +4,18 @@ from zprp_orm_group_1_2024z.managers.postgresql_manager import PostgreSQLManager
 from zprp_orm_group_1_2024z.managers.mysql_manager import MySQLManager
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
+
+manager_classes = {
+    ManagerType.SQLITE.name: SQLiteManager,
+    ManagerType.POSTGRESQL.name: PostgreSQLManager,
+    ManagerType.MYSQL.name: MySQLManager,
+}
+
+
 def create_engine(database_type: str, *args, **kwargs) -> BaseManagerInterface:
-    engine = None
-    if database_type == ManagerType.SQLITE.name:
-        engine = SQLiteManager()
-        engine.set_connection(args[0])
-    if database_type == ManagerType.POSTGRESQL.name:
-        engine = PostgreSQLManager()
-        engine.set_connection(args[0])
-    if database_type == ManagerType.MYSQL.name:
-        engine = MySQLManager()
-        engine.set_connection(args[0])
+    if (manager_class := manager_classes.get(database_type)) is None:
+        raise ValueError(f"Unsupported database type: {database_type}")
+    engine = manager_class()
+    engine.set_connection(args[0])
     return engine
+
