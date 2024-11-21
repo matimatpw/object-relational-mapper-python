@@ -50,6 +50,7 @@ def run_test_statements(engine: BaseManagerInterface):
         session.insert(team1)
         session.insert(team2)
         session.insert(hero1)
+
         statement = select(Team).fetch_one()
         result = session.exec(statement)
         pprint(result)
@@ -66,16 +67,54 @@ def run_test_statements(engine: BaseManagerInterface):
     engine.clear([Team, Hero])
 
 
+def run_test_delete(engine: BaseManagerInterface):
+    team1 = Team(id=0, field1="abc", field2="abcd")
+
+    Team.create_tables(engine)
+
+    def fetch_one_team():
+        statement = select(Team).fetch_one()
+        result = session.exec(statement)
+        pprint(result)
+
+    with Session(engine) as session:
+        session.insert(team1)
+        fetch_one_team()
+
+        session.delete(team1)
+        fetch_one_team()
+
+
+def run_test_update(engine: BaseManagerInterface):
+    team1 = Team(id=0, field1="abc", field2="abcd")
+    Team.create_tables(engine)
+
+    def fetch_one_team():
+        statement = select(Team).fetch_one()
+        result = session.exec(statement)
+        pprint(result)
+
+    with Session(engine) as session:
+        session.insert(team1)
+        fetch_one_team()
+
+        team1.field1 = "bca"
+        session.update(team1)
+        fetch_one_team()
+
+
 def main():
     sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", ":memory:")
 
-    run_test_statements(sqlite_engine)
-    print("\n\n\n")
-    run_test_statements(postgresql_engine)
+    # run_test_statements(sqlite_engine)
+    # print("\n\n\n")
+    # run_test_statements(postgresql_engine)
     # print("\n\n\n\n\n")
-    # run_test_statements(mysql_engine)
+    run_test_statements(sqlite_engine)
+    run_test_delete(sqlite_engine)
+    run_test_update(sqlite_engine)
 
 
 if __name__ == "__main__":

@@ -76,10 +76,8 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
     def update(self, model: T) -> Optional[T]:
         """Update the fields of the given object in the database."""
-        # Extract table name from the object's class
         table_name = model.__class__.__tablename__
 
-        # Find the primary key field using model_fields
         primary_key_field = None
         for field_name, field_info in model.model_fields.items():
             if getattr(field_info, "primary_key", False):
@@ -89,29 +87,25 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         if not primary_key_field:
             raise ValueError("No primary key defined on the model class.")
 
-        # Extract the primary key value from the object
         primary_key_value = getattr(model, primary_key_field, None)
         if primary_key_value is None:
             raise ValueError("Primary key value is missing from the object.")
 
-        # Prepare data for the UPDATE statement
         data = {
             field: getattr(model, field)
             for field in model.model_fields
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
+
         sql = f"UPDATE {table_name} SET {set_clause} WHERE {primary_key_field} = ?"
 
-        # Prepare parameters for the SQL query
         params = tuple(data.values()) + (primary_key_value,)
 
-        # Execute the SQL query
         cursor = self.connection.cursor()
         cursor.execute(sql, params)
         self.connection.commit()
 
-        # Verify if the row was updated, and return the updated object
         return model if cursor.rowcount > 0 else None
 
     def delete_all(self) -> bool:
