@@ -6,6 +6,7 @@ from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.Field import Field
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModelMeta
 
+
 # Define mock models
 class MockModel(BaseModel):
     __tablename__ = "mock_model"
@@ -13,12 +14,19 @@ class MockModel(BaseModel):
     name: str = Field()
     age: int = Field()
 
+
+# Define Sqlite database settings dict
+SQLITE_DB_SETTINGS = {
+    "path": ":memory",
+}
+
+
 @pytest.fixture
 def setup_engine():
     """Fixture to set up the SQLite engine and mock model."""
-    engine = create_engine("SQLITE", ":memory:")
-    BaseModel.create_tables(engine)
+    engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     return engine
+
 
 def test_create_table(setup_engine):
     """Test table creation."""
@@ -33,10 +41,11 @@ def test_create_table(setup_engine):
     assert result is not None, "Table should be created successfully"
     assert result[0] == MockModel.__tablename__, "Table name should match __tablename__"
 
+
 def test_insert(setup_engine):
     """Test inserting data into a table."""
     engine = setup_engine
-    mock_instance = MockModel(id=1, name="John Doe", age=30)
+    mock_instance = MockModel(name="John Doe", age=30)
 
     with Session(engine) as session:
         session.insert(mock_instance)
@@ -47,9 +56,10 @@ def test_insert(setup_engine):
         assert result[0].name == "John Doe", "Inserted name should match"
         assert result[0].age == 30, "Inserted age should match"
 
+
 def test_create_engine():
     """Test the creation of an SQLite engine."""
-    engine = create_engine("SQLITE", ":memory:")
+    engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
 
     # Check engine attributes
     assert engine is not None, "Engine should be created"

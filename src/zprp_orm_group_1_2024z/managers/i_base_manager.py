@@ -7,14 +7,16 @@ from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=PydanticBaseModel)
 
+
 class BaseManagerInterface(ABC):
     manager_type: ManagerType = None
 
-    @property
+    @classmethod
     @abstractmethod
-    def connection(self):
+    def set_connection(cls, database_settings: dict):
         """
-        Connection property
+        Set the connection to the database, you should pass dict with values that your adaper uses
+        example: SQLite: {"path": ":memory:"}
         """
         pass
 
@@ -86,3 +88,4 @@ class BaseManagerInterface(ABC):
     def get_sql_type(python_type: Type) -> str:
         """Convert a Python type to an SQL type."""
         pass
+

@@ -8,6 +8,7 @@ from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=BaseModel)
 
+
 class SQLiteManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.SQLITE
@@ -16,8 +17,9 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         pass
 
     @classmethod
-    def set_connection(cls, database_path: str):
+    def set_connection(cls, database_settings: dict):
         """Sets up the connection to the SQLite database."""
+        database_path = database_settings["path"]
         if cls.connection is None:
             cls.connection = sqlite3.connect(database_path)
             cls.connection.row_factory = (
@@ -66,7 +68,9 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         cursor.execute(sql, tuple(vars(model).values()))
         self.connection.commit()
         row_id = cursor.lastrowid
-        rv = self.select(model=model.__class__, id=row_id)[0] # Retrieve the inserted row
+        rv = self.select(model=model.__class__, id=row_id)[
+            0
+        ]  # Retrieve the inserted row
         # self.connection.close()
         return rv
 
@@ -150,3 +154,4 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             dict: "TEXT",
         }
         return mapping.get(python_type, "TEXT")
+

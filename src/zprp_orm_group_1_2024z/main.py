@@ -16,11 +16,17 @@ POSTGRESQL_DB_SETTINGS = {
     "password": "postgres",
 }
 
+SQLITE_DB_SETTINGS = {
+    "path": ":memory:",
+}
+
+
 class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: str = Field()
     field2: str = Field()
+
 
 class Hero(BaseModel):
     __tablename__ = "heroes"
@@ -30,6 +36,7 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
     # team_id: int = Field(foreign_key="teams.id")
     # team: Team = Relationship(back_populates="teams")
+
 
 def run_test_statements(engine: BaseManagerInterface):
     print(f"{engine.manager_type.name} results:\n")
@@ -58,8 +65,9 @@ def run_test_statements(engine: BaseManagerInterface):
         pprint(heroes)
     engine.clear([Team, Hero])
 
+
 def main():
-    sqlite_engine = create_engine("SQLITE", ":memory:")
+    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", ":memory:")
 
@@ -70,7 +78,5 @@ def main():
     # run_test_statements(mysql_engine)
 
 
-
 if __name__ == "__main__":
     main()
-
