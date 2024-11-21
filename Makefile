@@ -24,4 +24,17 @@ uncache:
 lock:
 	pdm lock
 
+add:
+	# Adds a package to the project
+	# Example: make add p="package_name"
+	pdm add $(p)
+
+activate:
+	# Prints the command to activate the virtual environment
+	# Copy thecommand below to activate the virtual environment
+	@pdm venv activate
+
+connect_mysql:
+	# Connects to the MySQL database
+	mysql -h 127.0.0.1 -P 3306 -u user -p
 
