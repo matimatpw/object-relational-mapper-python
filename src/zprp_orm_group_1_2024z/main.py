@@ -6,7 +6,10 @@ from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 from pprint import pprint
+import logging
 
+
+logging.basicConfig(level=logging.DEBUG)
 
 POSTGRESQL_DB_SETTINGS = {
     "host": "127.0.0.1",
@@ -20,10 +23,18 @@ SQLITE_DB_SETTINGS = {
     "path": ":memory:",
 }
 
+MY_SQL_DB_SETTINGS = {
+    "host": "localhost",
+    "user": 'user',
+    "password": 'password',
+    "db": 'database',
+    'port': 3306
+}
+
 
 class Team(BaseModel):
     __tablename__ = "teams"
-    id: int = Field(primary_key=True)
+    id: int = Field(primary_key=True, nullable=False)
     field1: str = Field()
     field2: str = Field()
 
@@ -41,6 +52,7 @@ class Hero(BaseModel):
 def run_test_statements(engine: BaseManagerInterface):
     print(f"{engine.manager_type.name} results:\n")
     BaseModel.create_tables(engine)
+    print(f"Tables created for:{engine.manager_type.name}")
 
     team1 = Team(field1="abc", field2="abcd")
     team2 = Team(field1="abc", field2="abcdasdsad")
@@ -65,6 +77,11 @@ def run_test_statements(engine: BaseManagerInterface):
         heroes = session2.select(Hero)
         pprint(heroes)
     engine.clear([Team, Hero])
+
+def test_mysql(engine: BaseManagerInterface):
+    # logging.DEBUG("MYSQL TEST type")
+    print(f"DATABASE -> {engine.manager_type.name} <- CONNECTED")
+
 
 
 def run_test_delete(engine: BaseManagerInterface):
@@ -105,14 +122,23 @@ def run_test_update(engine: BaseManagerInterface):
 
 def main():
     sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    # mysql_engine = create_engine("MYSQL", ":memory:")
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
     # run_test_statements(sqlite_engine)
     # print("\n\n\n")
     # run_test_statements(postgresql_engine)
     # print("\n\n\n\n\n")
     run_test_statements(sqlite_engine)
+    print("\n\n\n")
+    run_test_statements(postgresql_engine)
+    print("\n\n\n\n\n")
+    run_test_statements(mysql_engine)
+    print("\n\n")
+
+    test_mysql(sqlite_engine)
+    test_mysql(postgresql_engine)
+    test_mysql(mysql_engine)
     run_test_delete(sqlite_engine)
     run_test_update(sqlite_engine)
 

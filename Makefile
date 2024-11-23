@@ -1,4 +1,4 @@
-.PHONY: test, start
+.PHONY: test, start, install_v, install, uncache, lock
 
 test:
 	# Runs pytest for the specified file
@@ -7,3 +7,37 @@ test:
 start:
 	# Runs the main Python script
 	pdm run python src/zprp_orm_group_1_2024z/main.py
+
+install_v:
+	# Installs the required dependencies with verbose and
+	# creates a virtual environment(if not already created)
+	pdm install -v
+
+install:
+	# Installs the required dependencies and
+	# creates a virtual environment(if not already created)
+	pdm install
+
+uncache:
+	pdm cache clear
+
+lock:
+	pdm lock
+
+add:
+	# Adds a package to the project
+	# Example: make add p="package_name"
+	pdm add $(p)
+
+activate:
+	# Prints the command to activate the virtual environment
+	# Copy thecommand below to activate the virtual environment
+	@pdm venv activate
+
+connect_mysql:
+	# Connects to the MySQL database
+	mysql -h 127.0.0.1 -P 3306 -u root -p --database=database
+
+format:
+	# Formats the code using black
+	pdm run black src/zprp_orm_group_1_2024z

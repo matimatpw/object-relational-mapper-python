@@ -4,12 +4,16 @@ version = "0.1.0"
 description = "Default template for PDM package"
 authors = [
     {name = "ZZZdream", email = "kmultan1234@gmail.com"},
+    {name = "Mateusz", email = "01178563@pw.edu.pl"},
 ]
 dependencies = [
     "pydantic>=2.9.2",
     "mysql-connector-python>=9.0.0",
     "psycopg2-binary>=2.9.10",
     "pytest>=8.3.3",
+    "pymysql>=1.1.1",
+    "cryptography>=43.0.3",
+    "black>=24.10.0",
 ]
 requires-python = "==3.12.*"
 readme = "README.md"
@@ -18,7 +22,13 @@ license = {text = "MIT"}
 
 [tool.pdm]
 distribution = false
+sources = [
+    {name = "pypi", url = "https://pypi.org/simple", verify_ssl = true},
+]
 
 [tool.pdm.scripts]
 start = { cmd = "python3 src/zprp_orm_group_1_2024z/main.py" }
 test = { cmd = "pytest" }
+
+[tool.pdm.source-directories]
+include = ["src"]
