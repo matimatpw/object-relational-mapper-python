@@ -3,7 +3,7 @@ from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
@@ -78,16 +78,34 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
         return model.__class__(*row)
 
-    def update(self, obj_id: Any, **data) -> Optional[T]:
-        set_clause = ", ".join([f"{k} = %s" for k in data.keys()])
-        sql = f"UPDATE {self.model.__tablename__} SET {set_clause} WHERE id = %s RETURNING *"
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
+        primary_key_field = get_model_primary_key(model)
+
+        if not primary_key_field:
+            raise ValueError("No primary key defined on the model class.")
+
+        if not obj_id:
+            obj_id = getattr(model, primary_key_field, None)
+            if obj_id is None:
+                raise ValueError("Primary key value is missing from the object.")
+
+        data = {
+            field: getattr(model, field)
+            for field in model.model_fields
+            if field != primary_key_field
+        }
+        set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
+
+        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE {primary_key_field} = %s RETURNING *;"
+
+        params = tuple(data.values()) + (obj_id,)
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()) + (obj_id,))
+            cursor.execute(sql, params)
             row = cursor.fetchone()
             self.connection.commit()
 
-        return self.model(**row) if row else None
+        return model.__class__(*row) if row else None
 
     def delete_all(self, model) -> bool:
         sql = f"DELETE FROM {model.__tablename__}"

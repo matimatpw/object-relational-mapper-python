@@ -3,7 +3,7 @@ from typing import Any, Generic, Optional, Type, TypeVar
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=BaseModel)
@@ -74,22 +74,17 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         # self.connection.close()
         return rv
 
-    def update(self, model: T) -> Optional[T]:
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """Update the fields of the given object in the database."""
-        table_name = model.__class__.__tablename__
-
-        primary_key_field = None
-        for field_name, field_info in model.model_fields.items():
-            if getattr(field_info, "primary_key", False):
-                primary_key_field = field_name
-                break
+        primary_key_field = get_model_primary_key(model)
 
         if not primary_key_field:
             raise ValueError("No primary key defined on the model class.")
 
-        primary_key_value = getattr(model, primary_key_field, None)
-        if primary_key_value is None:
-            raise ValueError("Primary key value is missing from the object.")
+        if not obj_id:
+            obj_id = getattr(model, primary_key_field, None)
+            if obj_id is None:
+                raise ValueError("Primary key value is missing from the object.")
 
         data = {
             field: getattr(model, field)
@@ -98,34 +93,36 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         }
         set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
 
-        sql = f"UPDATE {table_name} SET {set_clause} WHERE {primary_key_field} = ?"
+        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE {primary_key_field} = ?"
 
-        params = tuple(data.values()) + (primary_key_value,)
+        params = tuple(data.values()) + (obj_id,)
 
         cursor = self.connection.cursor()
         cursor.execute(sql, params)
+        rv = self.select(model=model.__class__, id=obj_id)[0]
         self.connection.commit()
 
-        return model if cursor.rowcount > 0 else None
+        return rv if cursor.rowcount > 0 else None
 
-    def delete_all(self) -> bool:
-        sql = f"DELETE FROM {self.model.__tablename__}"
+    def delete_all(self, model: BaseModel) -> bool:
+        sql = f"DELETE FROM {model.__tablename__}"
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql)
-            self.connection.commit()
-            return cursor.rowcount > 0
+        cursor = self.connection.cursor()
+        cursor.execute(sql)
+        self.connection.commit()
+        return cursor.rowcount > 0
 
     def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+        primary_key_field = get_model_primary_key(model_or_instance)
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance
-            obj_id = model.id
+            obj_id = model[primary_key_field]
         else:
             model = model_or_instance
             if obj_id is None:
                 raise ValueError("Record ID must be provided when passing the model class")
 
-        sql = f"DELETE FROM {model.__tablename__} WHERE id = ?"
+        sql = f"DELETE FROM {model.__tablename__} WHERE {primary_key_field} = ?"
 
         cursor = self.connection.cursor()
         cursor.execute(sql, (obj_id,))

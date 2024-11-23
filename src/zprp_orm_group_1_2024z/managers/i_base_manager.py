@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Type, Any, Optional, TypeVar
+from typing import List, Type, Any, Optional, TypeVar, Union
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
@@ -33,21 +33,21 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def update(self, model: T) -> Optional[T]:
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """
         Update a recrod in the databases by its ID
         """
         pass
 
     @abstractmethod
-    def delete_all(self) -> bool:
+    def delete_all(self, model: Type[T]) -> bool:
         """
         Delete all records in the table.
         """
         pass
 
     @abstractmethod
-    def delete_one(self, model_instance: T) -> bool:
+    def delete_one(self, model_instance: Union[T, Type[T]], obj_id: int = None) -> bool:
         """
         Delete a single record by its ID.
         """

@@ -1,4 +1,5 @@
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 def get_column_decorators(manager_type: ManagerType, fieldInfo: FieldInfo):
@@ -50,3 +51,9 @@ def get_mysql_column_decorators(fieldInfo: FieldInfo):
     if fieldInfo.ondelete:
         pass
     return column_decorators
+
+
+def get_model_primary_key(model: BaseModel):
+    for field_name, field_info in model.model_fields.items():
+        if getattr(field_info, "primary_key", False):
+            return field_name

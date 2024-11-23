@@ -19,7 +19,6 @@ def session_postgresql():
     BaseModel.create_tables(engine)
     with Session(engine) as session:
         yield session
-    print("drop table")
     BaseModel.clear_tables(engine)
 
 @pytest.fixture(autouse=True)
