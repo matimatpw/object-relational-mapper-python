@@ -188,8 +188,12 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         """Executes a given SQL statement."""
         with self.connection.cursor() as cursor:
             cursor.execute(select.statement)
-            return cursor.fetchall()
-
+            rows = cursor.fetchall()
+            result = []
+            for row in rows:
+                row_dict = {**row}
+                result.append(row_dict)
+            return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:

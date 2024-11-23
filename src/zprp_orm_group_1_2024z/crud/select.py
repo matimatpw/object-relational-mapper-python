@@ -1,5 +1,5 @@
-
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
+from zprp_orm_group_1_2024z.models.utils import BinaryExpression
 
 class Select:
     def __init__(self, statement, model) -> None:
@@ -8,20 +8,26 @@ class Select:
 
 
 class SelectBuilder:
-    def __init__(self, model: BaseModel) -> None:
+    def __init__(self, fields: list[FieldInfo]) -> None:
         self.query = "SELECT "
-        self.model = model
-        for index, field in enumerate(model.model_fields.items()):
-            if index == len(model.model_fields.items()) - 1:
-                self.query += field[0]
+        self.model = fields[0].model
+        for index, field in enumerate(fields):
+            print(field.field_name)
+            if index == len(fields) - 1:
+                self.query += field.field_name
             else:
-                self.query += f"{field[0]},"
-        self.query += f" from {model.__tablename__}"
+                self.query += f"{field.field_name},"
+        self.query += f" from {self.model.__tablename__}"
 
     # def join(self, )
     #     pass
 
-    def where(self, predicate):
+    def where(self, predicate: BinaryExpression):
+        self.query += f" WHERE {predicate.left.model.__tablename__}.{predicate.left.field_name} {predicate.operator} "
+        if isinstance(predicate.right, FieldInfo):
+            self.query += f"{predicate.right.model.__tablename__}.{predicate.right.field_name}"
+        else:
+            self.query += f"{predicate.right}"
         return self
 
     def fetch_all(self):
@@ -37,4 +43,13 @@ class SelectBuilder:
         return Select(self.query, self.model)
 
 def select(*args):
-    return SelectBuilder(*args)
+    formatted_args = []
+    for arg in args:
+        if isinstance(arg, FieldInfo):
+            formatted_args.append(arg)
+        else:
+            for field_name, field_info in arg.model_fields.items():
+                field_info.field_name = field_name
+                field_info.model = arg
+                formatted_args.append(field_info)
+    return SelectBuilder(formatted_args)

@@ -7,6 +7,8 @@ from zprp_orm_group_1_2024z.models.utils import BinaryExpression
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
+        model = kwargs.pop("model", None)
+        field_name = kwargs.pop("field_name", None)
         primary_key = kwargs.pop("primary_key", False)
         foreign_key = kwargs.pop("foreign_key", None)
         ondelete = kwargs.pop("ondelete", None)
@@ -17,6 +19,8 @@ class FieldInfo(PydanticFieldInfo):
                 raise RuntimeError("ondelete can only be used with foreign_key")
 
         super().__init__(default=default, **kwargs)
+        self.model = model
+        self.field_name = field_name
         self.primary_key = primary_key
         self.foreign_key = foreign_key
         self.ondelete = ondelete
@@ -39,6 +43,9 @@ class FieldInfo(PydanticFieldInfo):
 
     def __le__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "<=", other)
+
+    def like(self, pattern: str) -> BinaryExpression:
+        return BinaryExpression(self, "LIKE", f"'{pattern}'")
 
 
 class RelationshipInfo(Representation):

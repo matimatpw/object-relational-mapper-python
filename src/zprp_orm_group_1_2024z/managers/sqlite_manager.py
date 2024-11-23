@@ -68,11 +68,13 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         cursor.execute(sql, tuple(vars(model).values()))
         self.connection.commit()
         row_id = cursor.lastrowid
-        rv = self.select(model=model.__class__, id=row_id)[
-            0
-        ]  # Retrieve the inserted row
-        # self.connection.close()
-        return rv
+
+
+        last_inserted_id = cursor.lastrowid
+
+        cursor.execute(f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?", (last_inserted_id,))
+        row = cursor.fetchone()
+        return row
 
     def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """Update the fields of the given object in the database."""
@@ -171,8 +173,8 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         rows = cursor.execute(select.statement).fetchall()
         result = []
         for row in rows:
-            result.append(select.model(*row))
-
+            row_dict = {**row}
+            result.append(row_dict)
         return result
 
     @staticmethod

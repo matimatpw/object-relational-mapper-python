@@ -1,11 +1,9 @@
 import pytest
 from tests.utils import SQLITE_DB_SETTINGS, Player
 from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteManager
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
-from zprp_orm_group_1_2024z.models.Field import Field
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModelMeta
+from zprp_orm_group_1_2024z.models.BaseModel import DeclarativeMeta
 
 
 def test_create_table(session_sqlite: Session):
@@ -37,4 +35,4 @@ def test_create_engine():
     assert engine is not None, "Engine should be created"
     assert engine.manager_type == SQLiteManager.manager_type, "Engine should use SQLite"
     assert engine.connection is not None, "Engine should have an active connection"
-    BaseModelMeta.subclasses = []
+    DeclarativeMeta.subclasses = []

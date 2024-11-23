@@ -39,6 +39,13 @@ class Team(BaseModel):
     field2: str = Field(default="test2")
 
 
+class Team2(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: int = Field(default=12)
+    field2: str = Field(default="test2")
+
+
 class Hero(BaseModel):
     __tablename__ = "heroes"
 
@@ -60,7 +67,7 @@ def run_test_statements(engine: BaseManagerInterface):
     print(f"Tables created for:{engine.manager_type.name}")
 
     team1 = Team(field1="abc", field2="abcd")
-    team2 = Team(field1="abc", field2="abcdasdsad")
+    team2 = Team(field1="abc", field2="test")
     hero1 = Hero(f1=12, f2=143, team_id=1)
 
     with Session(engine) as session:
@@ -68,7 +75,7 @@ def run_test_statements(engine: BaseManagerInterface):
         session.insert(team2)
         session.insert(hero1)
 
-        statement = select(Team).fetch_one()
+        statement = select(Team.id).where(Team.id > 1).fetch_all()
         result = session.exec(statement)
         pprint(result)
 
@@ -84,16 +91,18 @@ def run_test_statements(engine: BaseManagerInterface):
 
     BaseModel.clear_tables(engine)
 
+
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    print(Team.id)
+    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+
+    # team = Team(id=12, f1="ASDd")
     # run_test_statements(sqlite_engine)
     # print("\n\n\n")
     # run_test_statements(postgresql_engine)
     # print("\n\n\n")
-    # run_test_statements(mysql_engine)
+    run_test_statements(mysql_engine)
     # print("\n")
 
 
