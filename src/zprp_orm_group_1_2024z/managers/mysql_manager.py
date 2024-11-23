@@ -1,16 +1,180 @@
-import psycopg2
+import pymysql
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+
+import pymysql.cursors
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.crud.select import Select
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+
+
 
 T = TypeVar("T", bound=BaseModel)
 
 class MySQLManager(Generic[T], BaseManagerInterface):
     connection = None
+    manager_type = ManagerType.MYSQL
+
 
     def __init__(self):
         pass
 
     @classmethod
     def set_connection(cls, database_settings: dict):
-        pass
+        """Sets up connection to the MYSQL database."""
+        if not cls.connection:
+            cls.connection = pymysql.connect(
+                host=database_settings["host"],
+                user=database_settings["user"],
+                password=database_settings["password"],
+                database=database_settings["db"],
+                port=database_settings["port"],
+                charset='utf8mb4',
+                cursorclass=pymysql.cursors.DictCursor
+            )
+
+    def select(self, model, *fields: str, **conditions):
+        """
+        Select records from the MySQL database.
+        Args:
+            model: The model class representing the table.
+            fields: Optional field names to retrieve (defaults to all fields).
+            conditions: Conditions for the WHERE clause.
+        Returns:
+            A list of instances of the model class populated with the selected data.
+        """
+        fields_str = ", ".join(fields) if fields else "*"
+
+        sql = f"SELECT {fields_str} FROM {model.__tablename__}"
+
+        if conditions:
+            condition_string = " AND ".join([f"{k} = %s" for k in conditions.keys()])
+            sql += f" WHERE {condition_string}"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, tuple(conditions.values()))
+            rows = cursor.fetchall()
+
+        result = []
+        for row in rows:
+            result.append(model(**row))
+
+        return result
+
+    def insert(self, model_instance):
+        """Inserts the given model instance into the database."""
+        columns = []
+        placeholders = []
+        values = []
+
+        for field_name, field_info in model_instance.__class__.model_fields.items():
+            if field_info.primary_key:
+                continue
+
+            columns.append(field_name)
+            placeholders.append("%s")
+            values.append(getattr(model_instance, field_name))
+
+        columns_str = ", ".join(columns)
+        placeholders_str = ", ".join(placeholders)
+        sql = f"INSERT INTO {model_instance.__class__.__tablename__} ({columns_str}) VALUES ({placeholders_str})"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, tuple(values))
+
+            last_inserted_id = cursor.lastrowid
+
+            cursor.execute(f"SELECT * FROM {model_instance.__class__.__tablename__} WHERE id = %s", (last_inserted_id,))
+            row = cursor.fetchone()
+
+        if row is None:
+            raise Exception("Insert failed, no row was returned.")
+
+        return model_instance.__class__(**row)
+
+
+    def update(self, obj_id: Any, **data) -> Optional[T]:
+        """Updates a record with the given ID."""
+        set_clause = ", ".join([f"{k} = %s" for k in data.keys()])
+        sql = f"UPDATE {data['model'].__tablename__} SET {set_clause} WHERE id = %s"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, tuple(data.values()) + (obj_id,))
+            row = cursor.fetchone()
+            self.connection.commit()
+
+        return data['model'](**row) if row else None
+
+    def delete_all(self, model) -> bool:
+        """Deletes all records from the given model's table."""
+        sql = f"DELETE FROM {model.__tablename__}"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql)
+            self.connection.commit()
+            return cursor.rowcount > 0
+
+    def delete_one(self, model, obj_id: Any) -> bool:
+        """Deletes a record from the given model's table by ID."""
+        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, (obj_id,))
+            self.connection.commit()
+            return cursor.rowcount > 0
+
+    def create_table(self, model):
+        """Creates the table for the given model in MySQL."""
+        columns = []
+        for field, field_info in model.model_fields.items():
+            field_type = field_info.annotation
+            sql_type = self.get_sql_type(field_type)
+            column_string = f"{field} {sql_type}"
+            column_string += get_column_decorators(self.manager_type, field_info)
+            columns.append(column_string)
+
+        # Join all column definitions to form the full CREATE TABLE statement
+        columns_str = ", ".join(columns)
+        sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
+
+        # Execute the SQL query to create the table
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql)
+            self.connection.commit()
+
+
+    def get_tables(self):
+        """Returns names of all tables in the database."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'database';"
+            )
+            tables = cursor.fetchall()
+            return [table_name["TABLE_NAME"] for table_name in tables]
+
+    def clear(self, models):
+        """Drops the tables for the given models."""
+        with self.connection.cursor() as cursor:
+            for model in models:
+                cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
+            self.connection.commit()
+
+    def exec(self, select: Select):
+        """Executes a given SQL statement."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(select.statement)
+            return cursor.fetchall()
+
+
+    @staticmethod
+    def get_sql_type(python_type: Type) -> str:
+        """Converts a Python type to an SQL type."""
+        mapping = {
+            int: "int",
+            str: "varchar(255)",
+            float: "REAL",
+            bool: "BOOLEAN",
+            dict: "TEXT",
+        }
+        return mapping.get(python_type, "TEXT")
