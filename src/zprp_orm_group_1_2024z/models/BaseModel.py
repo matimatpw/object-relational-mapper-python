@@ -53,3 +53,8 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     def create_tables(cls, engine: BaseManagerInterface):
         for subclass in BaseModelMeta.subclasses:
             engine.create_table(subclass)
+
+    @classmethod
+    def clear_tables(cls, engine: BaseManagerInterface):
+        models = [subclass for subclass in BaseModelMeta.subclasses]
+        engine.clear_tables(models)

@@ -69,12 +69,13 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         values = []
 
         for field_name, field_info in model_instance.__class__.model_fields.items():
-            if field_info.primary_key:
+            value = getattr(model_instance, field_name)
+            if field_info.primary_key and not value:
                 continue
 
             columns.append(field_name)
             placeholders.append("%s")
-            values.append(getattr(model_instance, field_name))
+            values.append(value)
 
         columns_str = ", ".join(columns)
         placeholders_str = ", ".join(placeholders)
@@ -115,7 +116,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model, obj_id: Any) -> bool:
+    def delete_one(self, model: BaseModel, obj_id: Any) -> bool:
         """Deletes a record from the given model's table by ID."""
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 
@@ -153,7 +154,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             tables = cursor.fetchall()
             return [table_name["TABLE_NAME"] for table_name in tables]
 
-    def clear(self, models):
+    def clear_tables(self, models):
         """Drops the tables for the given models."""
         with self.connection.cursor() as cursor:
             for model in models:

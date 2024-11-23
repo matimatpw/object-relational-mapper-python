@@ -59,12 +59,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         columns = []
         placeholders = []
         values = []
-        for field_name, field_info in model.__fields__.items():
-            if field_info.primary_key:
+        for field_name, field_info in model.model_fields.items():
+            value = getattr(model, field_name)
+            if field_info.primary_key and not value:
                 continue
             columns.append(field_name)
             placeholders.append("%s")
-            values.append(getattr(model, field_name))
+            values.append(value)
 
         columns_str = ", ".join(columns)
         placeholders_str = ", ".join(placeholders)
@@ -96,7 +97,15 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model, obj_id: Any) -> bool:
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+        if isinstance(model_or_instance, BaseModel):
+            model = model_or_instance
+            obj_id = model.id
+        else:
+            model = model_or_instance
+            if obj_id is None:
+                raise ValueError("Record ID must be provided when passing the model class")
+
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 
         with self.connection.cursor() as cursor:
@@ -132,7 +141,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             tables = cursor.fetchall()
             return [table_name[0] for table_name in tables]
 
-    def clear(self, models):
+    def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
                 cursor.execute(f"DROP TABLE {model.__tablename__};")

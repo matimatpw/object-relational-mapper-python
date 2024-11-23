@@ -68,7 +68,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def clear(self, models):
+    def clear_tables(self, models):
         """
         Deletes schemas and data for given models in database.
         """

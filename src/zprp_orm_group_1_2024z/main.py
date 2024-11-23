@@ -76,71 +76,77 @@ def run_test_statements(engine: BaseManagerInterface):
         pprint(teams)
         heroes = session2.select(Hero)
         pprint(heroes)
-    engine.clear([Team, Hero])
 
-def test_mysql(engine: BaseManagerInterface):
-    # logging.DEBUG("MYSQL TEST type")
-    print(f"DATABASE -> {engine.manager_type.name} <- CONNECTED")
+    BaseModel.clear_tables(engine)
 
+    run_test_delete(engine)
+    run_test_update(engine)
 
 
 def run_test_delete(engine: BaseManagerInterface):
-    team1 = Team(id=0, field1="abc", field2="abcd")
+    print("\nDELETE TEST WITH ID IN OBJECT:\n")
+    team1 = Team(id=1, field1="abc", field2="abcd")
+    BaseModel.create_tables(engine)
 
-    Team.create_tables(engine)
-
-    def fetch_one_team():
-        statement = select(Team).fetch_one()
+    def fetch_all_teams():
+        statement = select(Team).fetch_all()
         result = session.exec(statement)
         pprint(result)
 
     with Session(engine) as session:
         session.insert(team1)
-        fetch_one_team()
+        fetch_all_teams()
 
         session.delete(team1)
-        fetch_one_team()
+        fetch_all_teams()
+
+    BaseModel.clear_tables(engine)
+
+    print("\nDELETE TEST WITHOUT ID IN OBJECT:\n")
+    team2 = Team(field1="abc", field2="abcd")
+    BaseModel.create_tables(engine)
+
+    with Session(engine) as session:
+        session.insert(team2)
+        fetch_all_teams()
+
+        session.delete(Team, 1)
+        fetch_all_teams()
+
+    BaseModel.clear_tables(engine)
 
 
 def run_test_update(engine: BaseManagerInterface):
-    team1 = Team(id=0, field1="abc", field2="abcd")
-    Team.create_tables(engine)
+    print("\nUPDATE TEST:\n")
+    team1 = Team(id=1, field1="abc", field2="abcd")
+    BaseModel.create_tables(engine)
 
-    def fetch_one_team():
-        statement = select(Team).fetch_one()
+    def fetch_all_teams():
+        statement = select(Team).fetch_all()
         result = session.exec(statement)
         pprint(result)
 
     with Session(engine) as session:
         session.insert(team1)
-        fetch_one_team()
+        fetch_all_teams()
 
         team1.field1 = "bca"
         session.update(team1)
-        fetch_one_team()
+        fetch_all_teams()
 
+    BaseModel.clear_tables(engine)
 
 def main():
     sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+    # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
-    # run_test_statements(sqlite_engine)
-    # print("\n\n\n")
-    # run_test_statements(postgresql_engine)
-    # print("\n\n\n\n\n")
     run_test_statements(sqlite_engine)
     print("\n\n\n")
     run_test_statements(postgresql_engine)
-    print("\n\n\n\n\n")
-    run_test_statements(mysql_engine)
-    print("\n\n")
-
-    test_mysql(sqlite_engine)
-    test_mysql(postgresql_engine)
-    test_mysql(mysql_engine)
-    run_test_delete(sqlite_engine)
-    run_test_update(sqlite_engine)
+    print("\n\n\n")
+    # run_test_statements(mysql_engine)
+    # print("\n")
 
 
 if __name__ == "__main__":

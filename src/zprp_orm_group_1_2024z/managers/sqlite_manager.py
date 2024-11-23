@@ -116,12 +116,19 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model_instance: BaseModel) -> bool:
-        sql = f"DELETE FROM {model_instance.__tablename__} WHERE id = ?"
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+        if isinstance(model_or_instance, BaseModel):
+            model = model_or_instance
+            obj_id = model.id
+        else:
+            model = model_or_instance
+            if obj_id is None:
+                raise ValueError("Record ID must be provided when passing the model class")
+
+        sql = f"DELETE FROM {model.__tablename__} WHERE id = ?"
 
         cursor = self.connection.cursor()
-        print(model_instance)
-        cursor.execute(sql, (model_instance.id,))
+        cursor.execute(sql, (obj_id,))
         self.connection.commit()
         return cursor.rowcount > 0
 
@@ -154,8 +161,10 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         tables = cursor.fetchall()
         return [table_name[0] for table_name in tables]
 
-    def clear(self, models):
-        pass
+    def clear_tables(self, models):
+        cursor = self.connection.cursor()
+        for model in models:
+            cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
     def exec(self, select: Select):
         """

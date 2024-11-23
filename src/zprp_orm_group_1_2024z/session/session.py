@@ -1,3 +1,4 @@
+from typing import Union
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
@@ -32,8 +33,10 @@ class Session:
     def select(self, model: BaseModel):
         return self.engine.select(model)
 
-    def delete(self, model_instance: BaseModel):
-        return self.engine.delete_one(model_instance)
+    def delete(self, model_instances: Union[BaseModel, list[BaseModel]], obj_ids: Union[int, list[int]] = None):
+        if isinstance(model_instances, list):
+            return self.engine.delete_all(model_instances, obj_ids)
+        return self.engine.delete_one(model_instances, obj_ids)
 
     def update(self, model: BaseModel):
         return self.engine.update(model)

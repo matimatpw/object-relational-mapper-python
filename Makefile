@@ -34,6 +34,10 @@ activate:
 	# Copy thecommand below to activate the virtual environment
 	@pdm venv activate
 
+connect_postgresql:
+	# Connects to the PostgreSQL database
+	psql -U postgres -W -h localhost -p 5432
+
 connect_mysql:
 	# Connects to the MySQL database
 	mysql -h 127.0.0.1 -P 3306 -u root -p --database=database
