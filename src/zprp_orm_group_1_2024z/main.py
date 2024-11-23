@@ -69,7 +69,7 @@ def run_test_statements(engine: BaseManagerInterface):
         session.insert(team2)
         session.insert(hero1)
 
-        statement = select(Team).fetch_one()
+        statement = select(Team.id).where(Team.id > 1).fetch_all()
         result = session.exec(statement)
         pprint(result)
 
@@ -126,8 +126,9 @@ def test_decorators(engine: BaseManagerInterface):
     BaseModel.clear_tables(engine)
 
 
+
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
@@ -135,7 +136,7 @@ def main():
     # print("\n\n\n")
     # run_test_statements(postgresql_engine)
     # print("\n\n\n")
-    # run_test_statements(mysql_engine)
+    run_test_statements(mysql_engine)
     # print("\n")
     test_decorators(sqlite_engine)
     # test_decorators(postgresql_engine)

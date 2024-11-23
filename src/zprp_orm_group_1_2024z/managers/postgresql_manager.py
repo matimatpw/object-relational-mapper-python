@@ -162,9 +162,9 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             for model in models:
 
                 if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
-                    cursor.execute(f"DROP TABLE {model.__tablename__} CASCADE;")
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
                 else:
-                    cursor.execute(f"DROP TABLE {model.__tablename__}")
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
     def exec(self, select: Select):
@@ -173,7 +173,14 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         """
         with self.connection.cursor() as cursor:
             cursor.execute(select.statement)
-            return cursor.fetchall()
+            rows = cursor.fetchall()
+
+            column_names = [desc[0] for desc in cursor.description]
+            result = []
+            for row in rows:
+                row_dict = {column_names[i]: row[i] for i in range(len(row))}
+                result.append(row_dict)
+            return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
