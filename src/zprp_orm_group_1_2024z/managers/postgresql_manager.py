@@ -1,5 +1,5 @@
 import psycopg2
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
@@ -160,7 +160,11 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
-                cursor.execute(f"DROP TABLE {model.__tablename__} CASCADE;")
+
+                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
+                    cursor.execute(f"DROP TABLE {model.__tablename__} CASCADE;")
+                else:
+                    cursor.execute(f"DROP TABLE {model.__tablename__}")
             self.connection.commit()
 
     def exec(self, select: Select):
@@ -181,4 +185,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             bool: "BOOLEAN",
             dict: "JSON",
         }
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")

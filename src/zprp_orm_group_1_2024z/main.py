@@ -38,7 +38,6 @@ class Team(BaseModel):
     field1: str = Field(default="test")
     field2: str = Field(default="test2", unique=True)
     # If field4 is intended to reference the team id, it should be an integer
-    field4: int = Field(default=1, foreign_key="teams.id", ondelete="CASCADE")  # Foreign key with ON DELETE CASCADE
 
 
 class Hero(BaseModel):
@@ -111,7 +110,7 @@ def test_decorators(engine: BaseManagerInterface):
         pprint(result)
         # Delete the team
         print("Deleting the team")
-        session.delete(team)
+        session.delete(hero)
         session.commit()
 
         statement = select(Team).fetch_one()

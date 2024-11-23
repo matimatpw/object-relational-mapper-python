@@ -40,6 +40,7 @@ class FieldInfo(PydanticFieldInfo):
     def __le__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "<=", other)
 
+    #TODO implement __repr__
 
 class RelationshipInfo(Representation):
     def __init__(
