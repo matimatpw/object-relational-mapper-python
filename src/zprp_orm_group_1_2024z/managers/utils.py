@@ -40,8 +40,8 @@ def get_postgresql_column_decorators(fieldInfo: FieldInfo):
 def get_mysql_column_decorators(fieldInfo: FieldInfo):
     column_decorators: str = ""
     if fieldInfo.primary_key:
-        column_decorators += " PRIMARY KEY"
-    if fieldInfo.nullable:
+        column_decorators += " AUTO_INCREMENT PRIMARY KEY"
+    if not fieldInfo.nullable:
         column_decorators += " NOT NULL"
     if fieldInfo.foreign_key:
         pass

@@ -34,7 +34,7 @@ MY_SQL_DB_SETTINGS = {
 
 class Team(BaseModel):
     __tablename__ = "teams"
-    id: int = Field(primary_key=True)
+    id: int = Field(primary_key=True, nullable=False)
     field1: str = Field()
     field2: str = Field()
 
@@ -92,9 +92,8 @@ def main():
     print("\n\n\n")
     run_test_statements(postgresql_engine)
     print("\n\n\n\n\n")
-
     run_test_statements(mysql_engine)
-    print("\n\n\n\n\n")
+    print("\n\n")
 
     test_mysql(sqlite_engine)
     test_mysql(postgresql_engine)

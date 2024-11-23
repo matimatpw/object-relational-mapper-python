@@ -36,7 +36,7 @@ activate:
 
 connect_mysql:
 	# Connects to the MySQL database
-	mysql -h 127.0.0.1 -P 3306 -u user -p
+	mysql -h 127.0.0.1 -P 3306 -u root -p --database=database
 
 format:
 	# Formats the code using black

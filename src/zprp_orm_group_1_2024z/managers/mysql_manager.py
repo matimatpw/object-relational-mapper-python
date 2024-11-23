@@ -1,5 +1,7 @@
 import pymysql
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+
+import pymysql.cursors
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
@@ -27,7 +29,9 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 user=database_settings["user"],
                 password=database_settings["password"],
                 database=database_settings["db"],
-                port=database_settings["port"]
+                port=database_settings["port"],
+                charset='utf8mb4',
+                cursorclass=pymysql.cursors.DictCursor
             )
 
     def select(self, model, *fields: str, **conditions):
@@ -54,7 +58,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         result = []
         for row in rows:
-            result.append(model(*row))
+            result.append(model(**row))
 
         return result
 
@@ -87,40 +91,47 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         if row is None:
             raise Exception("Insert failed, no row was returned.")
 
-        return model_instance.__class__(*row)
-
+        return model_instance.__class__(**row)
 
 
     def update(self, obj_id: Any, **data) -> Optional[T]:
-        ...
-        raise NotImplementedError
+        """Updates a record with the given ID."""
+        set_clause = ", ".join([f"{k} = %s" for k in data.keys()])
+        sql = f"UPDATE {data['model'].__tablename__} SET {set_clause} WHERE id = %s"
 
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, tuple(data.values()) + (obj_id,))
+            row = cursor.fetchone()
+            self.connection.commit()
 
-    def delete_all(self) -> bool:
-        ...
-        raise NotImplementedError
+        return data['model'](**row) if row else None
 
-    def delete_one(self, obj_id: Any) -> bool:
-        ...
-        raise NotImplementedError
+    def delete_all(self, model) -> bool:
+        """Deletes all records from the given model's table."""
+        sql = f"DELETE FROM {model.__tablename__}"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql)
+            self.connection.commit()
+            return cursor.rowcount > 0
+
+    def delete_one(self, model, obj_id: Any) -> bool:
+        """Deletes a record from the given model's table by ID."""
+        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, (obj_id,))
+            self.connection.commit()
+            return cursor.rowcount > 0
 
     def create_table(self, model):
         """Creates the table for the given model in MySQL."""
         columns = []
         for field, field_info in model.model_fields.items():
             field_type = field_info.annotation
-            sql_type = self.get_sql_type(field_type)  # Convert Python types to MySQL types
-
-            # If the field is a primary key, handle it accordingly
-            if field_info.primary_key:
-                sql_type = f"{sql_type} PRIMARY KEY"
-
-            # Construct the column definition string
+            sql_type = self.get_sql_type(field_type)
             column_string = f"{field} {sql_type}"
-
-            # Add any other decorators (like NOT NULL, UNIQUE, etc.)
             column_string += get_column_decorators(self.manager_type, field_info)
-
             columns.append(column_string)
 
         # Join all column definitions to form the full CREATE TABLE statement
@@ -134,31 +145,34 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
 
     def get_tables(self):
-        """
-        Returns names of all tables in the database.
-        """
-        ...
-        raise NotImplementedError
+        """Returns names of all tables in the database."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'database';"
+            )
+            tables = cursor.fetchall()
+            return [table_name["TABLE_NAME"] for table_name in tables]
 
     def clear(self, models):
-        ...
-        raise NotImplementedError
-
+        """Drops the tables for the given models."""
+        with self.connection.cursor() as cursor:
+            for model in models:
+                cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
+            self.connection.commit()
 
     def exec(self, select: Select):
-        """
-        Executes given SQL statement
-        """
-        ...
-        raise NotImplementedError
+        """Executes a given SQL statement."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(select.statement)
+            return cursor.fetchall()
 
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            int: "INTEGER",
-            str: "TEXT",
+            int: "int",
+            str: "varchar(255)",
             float: "REAL",
             bool: "BOOLEAN",
             dict: "TEXT",
