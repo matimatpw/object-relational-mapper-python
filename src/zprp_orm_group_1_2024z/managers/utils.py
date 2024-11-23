@@ -62,7 +62,7 @@ def get_mysql_column_decorators(field_info: FieldInfo):
     if field_info.primary_key:
         column_decorators += " PRIMARY KEY"
         if not field_info.foreign_key:  # AUTO_INCREMENT is typically used with primary keys, not foreign keys
-            column_decorators = column_decorators.strip()  # Remove extra spaces
+            column_decorators = column_decorators  # Remove extra spaces
             column_decorators += " AUTO_INCREMENT"
 
     # Handling Foreign Key

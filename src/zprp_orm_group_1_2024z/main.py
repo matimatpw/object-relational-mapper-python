@@ -97,8 +97,8 @@ def test_decorators(engine: BaseManagerInterface):
         team2 = Team(field1="A Team", field2="A Team")
         session.insert(team)
         session.commit()
-        session.insert(team2)
-        session.commit()
+        # session.insert(team2)
+        # session.commit()
 
         # insert a hero associated with the team
         hero = Hero(team_id=1, f1=10)
@@ -128,7 +128,7 @@ def test_decorators(engine: BaseManagerInterface):
 
 
 def main():
-    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
@@ -136,7 +136,7 @@ def main():
     # print("\n\n\n")
     # run_test_statements(postgresql_engine)
     # print("\n\n\n")
-    run_test_statements(mysql_engine)
+    # run_test_statements(mysql_engine)
     # print("\n")
     test_decorators(sqlite_engine)
     # test_decorators(postgresql_engine)
