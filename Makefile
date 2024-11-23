@@ -1,4 +1,4 @@
-.PHONY: test, start, install_v, install, uncache, lock
+.PHONY: test, start, install_v, install, uncache, lock, db, add, activate, connect_postgresql, connect_mysql, format
 
 test:
 	# Runs pytest for the specified file
@@ -45,3 +45,13 @@ connect_mysql:
 format:
 	# Formats the code using black
 	pdm run black src/zprp_orm_group_1_2024z
+
+db:
+	# Creates the database
+	docker compose down -v --remove-orphans
+	docker compose build && docker compose up
+
+db_d:
+	# Creates the database in detached mode
+	docker compose down -v --remove-orphans
+	docker compose build && docker compose up -d

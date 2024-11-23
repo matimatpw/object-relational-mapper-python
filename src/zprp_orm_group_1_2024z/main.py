@@ -37,6 +37,8 @@ class Team(BaseModel):
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
     field2: str = Field(default="test2")
+    # field3: str = Field(default="test420", unique=True)
+    field4: str = Field(default="test3", foreign_key="teams.id", ondelete="CASCADE")  # Foreign key with ON DELETE CASCADE
 
 
 class Hero(BaseModel):
@@ -46,8 +48,8 @@ class Hero(BaseModel):
     f1: int = Field(default=0)
     f2: int = Field(default=0)
 
-    team_id: int | None = Field(foreign_key="teams.id")
-    team2_id: int | None = Field(foreign_key="teams.id")
+    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Hero references Team
+    team2_id: int | None = Field(foreign_key="teams.id")  # Another reference to Team
     f2: int = Field(default=0)
 
 
@@ -84,17 +86,53 @@ def run_test_statements(engine: BaseManagerInterface):
 
     BaseModel.clear_tables(engine)
 
+
+def test_decorators(engine: BaseManagerInterface):
+    print(f"{engine.manager_type.name} results:\n")
+    BaseModel.create_tables(engine)
+    print(f"Tables created for:{engine.manager_type.name}")
+    # insert a team
+    with Session(engine) as session:
+
+        team = Team(id=1, field1="A Team")
+        session.insert(team)
+        session.commit()
+
+        # insert a hero associated with the team
+        hero = Hero(id=1, team_id=1, f1=10)
+        session.insert(hero)
+        session.commit()
+
+        microsoft_teams = select(Team).fetch_all()
+        heros = select(Hero).fetch_all()
+        result = session.exec(microsoft_teams)
+        pprint(result)
+        result = session.exec(heros)
+        pprint(result)
+        # Delete the team
+        print("Deleting the team")
+        session.delete(team)
+        session.commit()
+
+        statement = select(Team).fetch_one()
+        result = session.exec(statement)
+        pprint(result)
+
+    BaseModel.clear_tables(engine)
+
+
 def main():
     sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    print(Team.id)
+    # print(Team.id)
     # run_test_statements(sqlite_engine)
     # print("\n\n\n")
     # run_test_statements(postgresql_engine)
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
+    test_decorators(sqlite_engine)
 
 
 if __name__ == "__main__":
