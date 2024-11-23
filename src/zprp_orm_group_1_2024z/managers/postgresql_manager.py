@@ -160,7 +160,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
-                cursor.execute(f"DROP TABLE {model.__tablename__};")
+                cursor.execute(f"DROP TABLE {model.__tablename__} CASCADE;")
             self.connection.commit()
 
     def exec(self, select: Select):

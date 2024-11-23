@@ -36,9 +36,9 @@ class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
-    field2: str = Field(default="test2")
-    # field3: str = Field(default="test420", unique=True)
-    field4: str = Field(default="test3", foreign_key="teams.id", ondelete="CASCADE")  # Foreign key with ON DELETE CASCADE
+    field2: str = Field(default="test2", unique=True)
+    # If field4 is intended to reference the team id, it should be an integer
+    field4: int = Field(default=1, foreign_key="teams.id", ondelete="CASCADE")  # Foreign key with ON DELETE CASCADE
 
 
 class Hero(BaseModel):
@@ -49,7 +49,7 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Hero references Team
-    team2_id: int | None = Field(foreign_key="teams.id")  # Another reference to Team
+    team2_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Another reference to Team
     f2: int = Field(default=0)
 
 
@@ -122,8 +122,8 @@ def test_decorators(engine: BaseManagerInterface):
 
 
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
     # run_test_statements(sqlite_engine)
@@ -132,7 +132,8 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    test_decorators(sqlite_engine)
+    test_decorators(postgresql_engine)
+
 
 
 if __name__ == "__main__":

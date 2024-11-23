@@ -40,14 +40,19 @@ def get_sqlite_column_decorators(field_info: FieldInfo):
 
 def get_postgresql_column_decorators(field_info: FieldInfo):
     column_decorators: str = ""
+
     if field_info.primary_key:
         column_decorators += " PRIMARY KEY"
+
     if field_info.foreign_key:
-        pass
+        table_name, column_name = field_info.foreign_key.split(".")
+        column_decorators += f" REFERENCES {table_name}({column_name})"
         if field_info.ondelete:
-            pass
+            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
+
     if field_info.unique:
-        pass
+        column_decorators += " UNIQUE"
+
     return column_decorators
 
 def get_mysql_column_decorators(field_info: FieldInfo):
