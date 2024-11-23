@@ -1,7 +1,6 @@
 from typing import ClassVar, Any, Dict, List, Tuple, Type
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.models.MetaModel import MetaModel
 
 
 class BaseModelMeta(type):
@@ -19,7 +18,7 @@ class CombinedMeta(type(PydanticBaseModel), BaseModelMeta):
 
 class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     __tablename__ = ""
-    classes: ClassVar[Any] = [MetaModel]
+    classes: ClassVar[Any] = []
 
     def __init__(self, *args: Tuple[Any], **kwargs: Dict[str, Any]):
         """
@@ -36,7 +35,6 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
             kwargs = dict(zip(field_names, args))
 
         super().__init__(**kwargs)
-
 
     def __repr__(self):
         attrs_format = ", ".join(

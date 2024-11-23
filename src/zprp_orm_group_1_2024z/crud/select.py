@@ -18,6 +18,9 @@ class SelectBuilder:
                 self.query += f"{field[0]},"
         self.query += f" from {model.__tablename__}"
 
+    # def join(self, )
+    #     pass
+
     def where(self, predicate):
         return self
 

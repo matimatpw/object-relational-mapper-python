@@ -1,5 +1,5 @@
 import sqlite3
-from typing import Any, Generic, Optional, Type, TypeVar
+from typing import Any, Generic, Optional, Type, TypeVar, Union, get_origin
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
@@ -142,10 +142,10 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
 
-        cursor = self.connection.cursor()  # Get the cursor
-        cursor.execute(sql)  # Execute the SQL
-        self.connection.commit()  # Commit the transaction
-        cursor.close()  # Close the cursor manually
+        cursor = self.connection.cursor()
+        cursor.execute(sql)
+        self.connection.commit()
+        cursor.close()
 
     def get_tables(self):
         """
@@ -185,4 +185,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             bool: "BOOLEAN",
             dict: "TEXT",
         }
-        return mapping.get(python_type, "TEXT")
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
+        return mapping.get(python_type, "TEXT") + " NOT NULL"

@@ -39,7 +39,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         fields_str = ", ".join(fields) if fields else "*"
         sql = f"SELECT {fields_str} FROM {model.__tablename__}"
 
-        # Add conditions to the WHERE clause
         if conditions:
             condition_string = " AND ".join([f"{k} = %s" for k in conditions.keys()])
             sql += f" WHERE {condition_string}"
@@ -48,7 +47,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             cursor.execute(sql, tuple(conditions.values()))
             rows = cursor.fetchall()
 
-        # Map rows to model instances
         result = []
         for row in rows:
             result.append(model(*row))
