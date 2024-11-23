@@ -57,14 +57,27 @@ def get_postgresql_column_decorators(field_info: FieldInfo):
 
 def get_mysql_column_decorators(field_info: FieldInfo):
     column_decorators: str = ""
+
+    # Handling the Primary Key with AUTO_INCREMENT (specific to MySQL)
     if field_info.primary_key:
-        column_decorators += " AUTO_INCREMENT PRIMARY KEY"
+        column_decorators += " PRIMARY KEY"
+        if not field_info.foreign_key:  # AUTO_INCREMENT is typically used with primary keys, not foreign keys
+            column_decorators = column_decorators.strip()  # Remove extra spaces
+            column_decorators += " AUTO_INCREMENT"
+
+    # Handling Foreign Key
     if field_info.foreign_key:
-        pass
+        table_name, column_name = field_info.foreign_key.split(".")
+        column_decorators += f" REFERENCES {table_name}({column_name})"
+
+        # Handling ON DELETE action
         if field_info.ondelete:
-            pass
+            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
+
+    # Handling Unique constraint
     if field_info.unique:
-        pass
+        column_decorators += " UNIQUE"
+
     return column_decorators
 
 

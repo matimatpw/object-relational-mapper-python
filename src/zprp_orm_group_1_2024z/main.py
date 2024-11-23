@@ -36,7 +36,7 @@ class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
-    field2: str = Field(default="test2", unique=True)
+    field2: str = Field(unique=True)
     # If field4 is intended to reference the team id, it should be an integer
 
 
@@ -61,7 +61,7 @@ def run_test_statements(engine: BaseManagerInterface):
     print(f"Tables created for:{engine.manager_type.name}")
 
     team1 = Team(field1="abc", field2="abcd")
-    team2 = Team(field1="abc", field2="abcdasdsad")
+    team2 = Team(field1="abc", field2="abcdasdsad", xd="x", x="x")
     hero1 = Hero(f1=12, f2=143, team_id=1)
 
     with Session(engine) as session:
@@ -83,7 +83,7 @@ def run_test_statements(engine: BaseManagerInterface):
         heroes = session2.select(Hero)
         pprint(heroes)
 
-    BaseModel.clear_tables(engine)
+    # BaseModel.clear_tables(engine)
 
 
 def test_decorators(engine: BaseManagerInterface):
@@ -93,12 +93,15 @@ def test_decorators(engine: BaseManagerInterface):
     # insert a team
     with Session(engine) as session:
 
-        team = Team(id=1, field1="A Team")
+        team = Team(field1="A Team", field2="A Team")
+        team2 = Team(field1="A Team", field2="A Team")
         session.insert(team)
+        session.commit()
+        session.insert(team2)
         session.commit()
 
         # insert a hero associated with the team
-        hero = Hero(id=1, team_id=1, f1=10)
+        hero = Hero(team_id=1, f1=10)
         session.insert(hero)
         session.commit()
 
@@ -109,11 +112,14 @@ def test_decorators(engine: BaseManagerInterface):
         result = session.exec(heros)
         pprint(result)
         # Delete the team
-        print("Deleting the team")
+        print("Deleting the ...")
         session.delete(hero)
         session.commit()
 
-        statement = select(Team).fetch_one()
+        statement = select(Team).fetch_all()
+        result = session.exec(statement)
+        pprint(result)
+        statement = select(Hero).fetch_all()
         result = session.exec(statement)
         pprint(result)
 
@@ -121,8 +127,8 @@ def test_decorators(engine: BaseManagerInterface):
 
 
 def main():
-    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
     # run_test_statements(sqlite_engine)
@@ -131,7 +137,10 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    test_decorators(postgresql_engine)
+    test_decorators(sqlite_engine)
+    # test_decorators(postgresql_engine)
+    # BaseModel.clear_tables(postgresql_engine)
+
 
 
 
