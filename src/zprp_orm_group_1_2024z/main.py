@@ -26,10 +26,10 @@ SQLITE_DB_SETTINGS = {
 
 MY_SQL_DB_SETTINGS = {
     "host": "localhost",
-    "user": 'user',
-    "password": 'password',
-    "db": 'database',
-    'port': 3306
+    "user": "user",
+    "password": "password",
+    "db": "database",
+    "port": 3306,
 }
 
 
@@ -39,6 +39,8 @@ class Team(BaseModel):
     field1: str = Field(default="test")
     field2: int = Field(unique=True)
 
+    heroes: list["Hero"] = Relationship(back_populates="teams")
+
 
 class Hero(BaseModel):
     __tablename__ = "heroes"
@@ -47,7 +49,8 @@ class Hero(BaseModel):
     f1: int = Field(default=0)
     f2: int = Field(default=0)
 
-    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Hero references Team
+    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
+    teams: Team = Relationship(back_populates="heroes")
 
 
 # def run_test_statements(engine: BaseManagerInterface):
@@ -129,6 +132,7 @@ def test_decorators(engine: BaseManagerInterface):
         team = Team(field1="A Team", field2=2)
         # team2 = Team(field1="A Team", field2="A Team")
         session.insert(team)
+
         session.commit()
         # session.insert(team2)
         # session.commit()
@@ -157,6 +161,23 @@ def test_decorators(engine: BaseManagerInterface):
         pprint(result)
 
     BaseModel.clear_tables(engine)
+
+
+def test_relationship(engine: BaseManagerInterface):
+
+    BaseModel.create_tables(engine)
+
+    with Session(engine) as session:
+        team = Team(field1="A team", field2=2)
+        session.insert(team)
+        session.commit()
+
+        hero = Hero(team_id=1, f1=10)
+        session.insert(hero)
+        session.commit()
+
+        print(hero.team)
+
 
 # def test_sqlmodel():
 #     from sqlmodel import SQLModel, Session, create_engine as engine_create, Field, select
@@ -217,9 +238,9 @@ def test_decorators(engine: BaseManagerInterface):
 
 
 def main():
-    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+    # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
     # run_test_statements(sqlite_engine)
     # print(expression)
@@ -228,12 +249,11 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    # test_decorators(sqlite_engine)
-    test_decorators(mysql_engine)
+    test_decorators(sqlite_engine)
     # test_decorators(postgresql_engine)
     # BaseModel.clear_tables(postgresql_engine)
-
-
+    #
+    # test_relationship(sqlite_engine)
 
 
 if __name__ == "__main__":
