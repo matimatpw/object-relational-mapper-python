@@ -8,6 +8,7 @@ from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 from pprint import pprint
 import logging
 
+# The solution to the problem is to remove the TEXT or BLOB column from the index or unique constraint or set another field as primary key. If you can't do that, and wanting to place a limit on the TEXT or BLOB column, try to use VARCHAR type and place a limit of length on it. By default, VARCHAR is limited to a maximum of 255 characters and its limit must be specified implicitly within a bracket right after its declaration, i.e VARCHAR(200) will limit it to 200 characters long only.
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -36,8 +37,7 @@ class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
-    field2: str = Field(unique=True)
-    # If field4 is intended to reference the team id, it should be an integer
+    field2: int = Field(unique=True)
 
 
 class Hero(BaseModel):
@@ -48,8 +48,6 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Hero references Team
-    team2_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Another reference to Team
-    f2: int = Field(default=0)
 
 
     # team: Team = Relationship(back_populates="teams")
@@ -93,8 +91,8 @@ def test_decorators(engine: BaseManagerInterface):
     # insert a team
     with Session(engine) as session:
 
-        team = Team(field1="A Team", field2="A Team")
-        team2 = Team(field1="A Team", field2="A Team")
+        team = Team(field1="A Team", field2=6)
+        # team2 = Team(field1="A Team", field2=2)
         session.insert(team)
         session.commit()
         # session.insert(team2)
@@ -128,9 +126,9 @@ def test_decorators(engine: BaseManagerInterface):
 
 
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # print(Team.id)
     # run_test_statements(sqlite_engine)
     # print("\n\n\n")
@@ -138,7 +136,8 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    test_decorators(sqlite_engine)
+    # test_decorators(sqlite_engine)
+    test_decorators(mysql_engine)
     # test_decorators(postgresql_engine)
     # BaseModel.clear_tables(postgresql_engine)
 

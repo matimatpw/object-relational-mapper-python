@@ -68,7 +68,8 @@ def get_mysql_column_decorators(field_info: FieldInfo):
     # Handling Foreign Key
     if field_info.foreign_key:
         table_name, column_name = field_info.foreign_key.split(".")
-        column_decorators += f" REFERENCES {table_name}({column_name})"
+        # column_decorators += f" FOREIGN KEY ({field_name}) REFERENCES {table_name}({column_name})"
+        column_decorators += f" FOREIGN KEY REFERENCES {table_name}({column_name})"
 
         # Handling ON DELETE action
         if field_info.ondelete:
