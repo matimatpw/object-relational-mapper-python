@@ -19,9 +19,11 @@ install:
 	pdm install
 
 uncache:
+	# Clears the pdm cache
 	pdm cache clear
 
 lock:
+	# Full dependency resolution, even if the lock file is already up to date.
 	pdm lock
 
 add:
@@ -47,7 +49,7 @@ format:
 	pdm run black src/zprp_orm_group_1_2024z
 
 db:
-	# Creates the database
+	# Creates the database (Make sure you have docker engine running)
 	docker compose down -v --remove-orphans
 	docker compose build && docker compose up
 
