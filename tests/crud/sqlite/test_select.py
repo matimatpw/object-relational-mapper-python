@@ -99,7 +99,6 @@ def test_select_order_by(input_data, session: Session):
     previous_f1 = float('inf')
     previous_f2 = float('-inf')
     for row in result:
-        print(row['f1'], previous_f1, row['f2'], previous_f2)
         assert row['f1'] <= previous_f1
         if row['f1'] == previous_f1:
             assert row['f2'] >= previous_f2
