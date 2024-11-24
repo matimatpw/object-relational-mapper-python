@@ -1,13 +1,13 @@
 import pymysql
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 
 import pymysql.cursors
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.crud.select import Select
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
-
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
+import logging
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -69,12 +69,13 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         values = []
 
         for field_name, field_info in model_instance.__class__.model_fields.items():
-            if field_info.primary_key:
+            value = getattr(model_instance, field_name)
+            if field_info.primary_key and not value:
                 continue
 
             columns.append(field_name)
             placeholders.append("%s")
-            values.append(getattr(model_instance, field_name))
+            values.append(value)
 
         columns_str = ", ".join(columns)
         placeholders_str = ", ".join(placeholders)
@@ -94,17 +95,40 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         return model_instance.__class__(**row)
 
 
-    def update(self, obj_id: Any, **data) -> Optional[T]:
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """Updates a record with the given ID."""
-        set_clause = ", ".join([f"{k} = %s" for k in data.keys()])
-        sql = f"UPDATE {data['model'].__tablename__} SET {set_clause} WHERE id = %s"
+        primary_key_field = get_model_primary_key(model)
+
+        if not primary_key_field:
+            raise ValueError("No primary key defined on the model class.")
+
+        if not obj_id:
+            obj_id = getattr(model, primary_key_field, None)
+            if obj_id is None:
+                raise ValueError("Primary key value is missing from the object.")
+
+        data = {
+            field: getattr(model, field)
+            for field in model.model_fields
+            if field != primary_key_field
+        }
+        set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
+
+        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE {primary_key_field} = %s"
+
+        params = tuple(data.values()) + (obj_id,)
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()) + (obj_id,))
-            row = cursor.fetchone()
+            cursor.execute(sql, params)
             self.connection.commit()
 
-        return data['model'](**row) if row else None
+            affected_rows = cursor.rowcount
+            if affected_rows > 0:
+                select_sql = f"SELECT * FROM {model.__tablename__} WHERE {primary_key_field} = %s"
+                cursor.execute(select_sql, (obj_id,))
+                row = cursor.fetchone()
+
+        return model.__class__(**row) if row else None
 
     def delete_all(self, model) -> bool:
         """Deletes all records from the given model's table."""
@@ -115,7 +139,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model, obj_id: Any) -> bool:
+    def delete_one(self, model: BaseModel, obj_id: Any) -> bool:
         """Deletes a record from the given model's table by ID."""
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 
@@ -127,16 +151,29 @@ class MySQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model in MySQL."""
         columns = []
+        foreign_keys = []
         for field, field_info in model.model_fields.items():
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
+            if field_info.foreign_key:
+                table_name, column_name = field_info.foreign_key.split(".")
+                foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")
+                if field_info.ondelete:
+                    foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
+                else:
+                    foreign_keys[-1] += " ON DELETE CASCADE"
+
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
 
+        columns.extend(foreign_keys)
+
         # Join all column definitions to form the full CREATE TABLE statement
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
+
+        logging.info(f"Creating table {model.__tablename__} with SQL: {sql}")
 
         # Execute the SQL query to create the table
         with self.connection.cursor() as cursor:
@@ -153,28 +190,40 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             tables = cursor.fetchall()
             return [table_name["TABLE_NAME"] for table_name in tables]
 
-    def clear(self, models):
+    def clear_tables(self, models):
         """Drops the tables for the given models."""
         with self.connection.cursor() as cursor:
             for model in models:
-                cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
+                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
+                else:
+
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
     def exec(self, select: Select):
         """Executes a given SQL statement."""
         with self.connection.cursor() as cursor:
             cursor.execute(select.statement)
-            return cursor.fetchall()
-
+            rows = cursor.fetchall()
+            result = []
+            for row in rows:
+                row_dict = {**row}
+                result.append(row_dict)
+            return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            int: "int",
-            str: "varchar(255)",
+            int: "INT",
+            str: "VARCHAR(255)",
             float: "REAL",
             bool: "BOOLEAN",
             dict: "TEXT",
         }
-        return mapping.get(python_type, "TEXT")
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
+        return mapping.get(python_type, "VARCHAR(255)")

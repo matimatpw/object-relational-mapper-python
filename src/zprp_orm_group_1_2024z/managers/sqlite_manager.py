@@ -1,9 +1,9 @@
 import sqlite3
-from typing import Any, Generic, Optional, Type, TypeVar
+from typing import Any, Generic, Optional, Type, TypeVar, Union, get_origin
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
 T = TypeVar("T", bound=BaseModel)
@@ -24,7 +24,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             cls.connection = sqlite3.connect(database_path)
             cls.connection.row_factory = (
                 sqlite3.Row
-            )  # Enables dict-like access for rows
+            )
 
     def select(self, model, *fields: str, **conditions):
         """
@@ -68,36 +68,68 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         cursor.execute(sql, tuple(vars(model).values()))
         self.connection.commit()
         row_id = cursor.lastrowid
-        rv = self.select(model=model.__class__, id=row_id)[
-            0
-        ]  # Retrieve the inserted row
-        # self.connection.close()
-        return rv
 
-    def update(self, obj_id: Any, **data) -> Optional[T]:
-        set_clause = ", ".join([f"{k} = ?" for k in data.keys()])
-        sql = f"UPDATE {self.model.__tablename__} SET {set_clause} WHERE id = ?"
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()) + (obj_id,))
-            self.connection.commit()
-            return self.select(id=obj_id)[0] if cursor.rowcount > 0 else None
+        last_inserted_id = cursor.lastrowid
 
-    def delete_all(self) -> bool:
-        sql = f"DELETE FROM {self.model.__tablename__}"
+        cursor.execute(f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?", (last_inserted_id,))
+        row = cursor.fetchone()
+        return row
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql)
-            self.connection.commit()
-            return cursor.rowcount > 0
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
+        """Update the fields of the given object in the database."""
+        primary_key_field = get_model_primary_key(model)
 
-    def delete_one(self, obj_id: Any) -> bool:
-        sql = f"DELETE FROM {self.model.__tablename__} WHERE id = ?"
+        if not primary_key_field:
+            raise ValueError("No primary key defined on the model class.")
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(sql, (obj_id,))
-            self.connection.commit()
-            return cursor.rowcount > 0
+        if not obj_id:
+            obj_id = getattr(model, primary_key_field, None)
+            if obj_id is None:
+                raise ValueError("Primary key value is missing from the object.")
+
+        data = {
+            field: getattr(model, field)
+            for field in model.model_fields
+            if field != primary_key_field
+        }
+        set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
+
+        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE {primary_key_field} = ?"
+
+        params = tuple(data.values()) + (obj_id,)
+
+        cursor = self.connection.cursor()
+        cursor.execute(sql, params)
+        rv = self.select(model=model.__class__, id=obj_id)[0]
+        self.connection.commit()
+
+        return rv if cursor.rowcount > 0 else None
+
+    def delete_all(self, model: BaseModel) -> bool:
+        sql = f"DELETE FROM {model.__tablename__}"
+
+        cursor = self.connection.cursor()
+        cursor.execute(sql)
+        self.connection.commit()
+        return cursor.rowcount > 0
+
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+        primary_key_field = get_model_primary_key(model_or_instance)
+        if isinstance(model_or_instance, BaseModel):
+            model = model_or_instance
+            obj_id = model[primary_key_field]
+        else:
+            model = model_or_instance
+            if obj_id is None:
+                raise ValueError("Record ID must be provided when passing the model class")
+
+        sql = f"DELETE FROM {model.__tablename__} WHERE {primary_key_field} = ?"
+
+        cursor = self.connection.cursor()
+        cursor.execute(sql, (obj_id,))
+        self.connection.commit()
+        return cursor.rowcount > 0
 
     def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
@@ -112,10 +144,10 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
 
-        cursor = self.connection.cursor()  # Get the cursor
-        cursor.execute(sql)  # Execute the SQL
-        self.connection.commit()  # Commit the transaction
-        cursor.close()  # Close the cursor manually
+        cursor = self.connection.cursor()
+        cursor.execute(sql)
+        self.connection.commit()
+        cursor.close()
 
     def get_tables(self):
         """
@@ -128,8 +160,10 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         tables = cursor.fetchall()
         return [table_name[0] for table_name in tables]
 
-    def clear(self, models):
-        pass
+    def clear_tables(self, models):
+        cursor = self.connection.cursor()
+        for model in models:
+            cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
     def exec(self, select: Select):
         """
@@ -139,8 +173,8 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         rows = cursor.execute(select.statement).fetchall()
         result = []
         for row in rows:
-            result.append(select.model(*row))
-
+            row_dict = {**row}
+            result.append(row_dict)
         return result
 
     @staticmethod
@@ -153,5 +187,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             bool: "BOOLEAN",
             dict: "TEXT",
         }
-        return mapping.get(python_type, "TEXT")
-
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
+        return mapping.get(python_type, "TEXT") + " NOT NULL"

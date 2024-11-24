@@ -1,6 +1,7 @@
-from pydantic import BaseModel
+from typing import Union
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 
 class Session:
@@ -32,6 +33,19 @@ class Session:
     def select(self, model: BaseModel):
         return self.engine.select(model)
 
+    def delete(self, model_instance: BaseModel, obj_id: int = None):
+        if isinstance(model_instance, BaseModel) and obj_id:
+            return self.engine.delete_one(model_instance, obj_id)
+        return self.engine.delete_all(model_instance)
+
+    def update(self, model_or_instance: BaseModel, dictionary: dict = None, obj_id: int = None):
+        if dictionary:
+            model_data = {name: value for name, value in dictionary.items()}
+            model = model_or_instance(**model_data)
+        else:
+            model = model_or_instance
+        return self.engine.update(model, obj_id)
+
     def exec(self, statement):
         """
         Execute given statement.
@@ -58,7 +72,6 @@ class Session:
             raise ValueError("No active connection to rollback.")
         self.connection.rollback()
         self.connection.cursor().execute("BEGIN")
-
 
     def _start_transaction(self):
         """

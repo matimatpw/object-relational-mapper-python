@@ -1,9 +1,9 @@
 import psycopg2
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators
+from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
@@ -39,7 +39,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         fields_str = ", ".join(fields) if fields else "*"
         sql = f"SELECT {fields_str} FROM {model.__tablename__}"
 
-        # Add conditions to the WHERE clause
         if conditions:
             condition_string = " AND ".join([f"{k} = %s" for k in conditions.keys()])
             sql += f" WHERE {condition_string}"
@@ -48,7 +47,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             cursor.execute(sql, tuple(conditions.values()))
             rows = cursor.fetchall()
 
-        # Map rows to model instances
         result = []
         for row in rows:
             result.append(model(*row))
@@ -59,12 +57,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         columns = []
         placeholders = []
         values = []
-        for field_name, field_info in model.__fields__.items():
-            if field_info.primary_key:
+        for field_name, field_info in model.model_fields.items():
+            value = getattr(model, field_name)
+            if field_info.primary_key and not value:
                 continue
             columns.append(field_name)
             placeholders.append("%s")
-            values.append(getattr(model, field_name))
+            values.append(value)
 
         columns_str = ", ".join(columns)
         placeholders_str = ", ".join(placeholders)
@@ -77,16 +76,34 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
         return model.__class__(*row)
 
-    def update(self, obj_id: Any, **data) -> Optional[T]:
-        set_clause = ", ".join([f"{k} = %s" for k in data.keys()])
-        sql = f"UPDATE {self.model.__tablename__} SET {set_clause} WHERE id = %s RETURNING *"
+    def update(self, model: T, obj_id: int = None) -> Optional[T]:
+        primary_key_field = get_model_primary_key(model)
+
+        if not primary_key_field:
+            raise ValueError("No primary key defined on the model class.")
+
+        if not obj_id:
+            obj_id = getattr(model, primary_key_field, None)
+            if obj_id is None:
+                raise ValueError("Primary key value is missing from the object.")
+
+        data = {
+            field: getattr(model, field)
+            for field in model.model_fields
+            if field != primary_key_field
+        }
+        set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
+
+        sql = f"UPDATE {model.__tablename__} SET {set_clause} WHERE {primary_key_field} = %s RETURNING *;"
+
+        params = tuple(data.values()) + (obj_id,)
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, tuple(data.values()) + (obj_id,))
+            cursor.execute(sql, params)
             row = cursor.fetchone()
             self.connection.commit()
 
-        return self.model(**row) if row else None
+        return model.__class__(*row) if row else None
 
     def delete_all(self, model) -> bool:
         sql = f"DELETE FROM {model.__tablename__}"
@@ -96,7 +113,15 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model, obj_id: Any) -> bool:
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+        if isinstance(model_or_instance, BaseModel):
+            model = model_or_instance
+            obj_id = model.id
+        else:
+            model = model_or_instance
+            if obj_id is None:
+                raise ValueError("Record ID must be provided when passing the model class")
+
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 
         with self.connection.cursor() as cursor:
@@ -132,10 +157,14 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             tables = cursor.fetchall()
             return [table_name[0] for table_name in tables]
 
-    def clear(self, models):
+    def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
-                cursor.execute(f"DROP TABLE {model.__tablename__};")
+
+                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                else:
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
     def exec(self, select: Select):
@@ -144,7 +173,14 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         """
         with self.connection.cursor() as cursor:
             cursor.execute(select.statement)
-            return cursor.fetchall()
+            rows = cursor.fetchall()
+
+            column_names = [desc[0] for desc in cursor.description]
+            result = []
+            for row in rows:
+                row_dict = {column_names[i]: row[i] for i in range(len(row))}
+                result.append(row_dict)
+            return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
@@ -156,4 +192,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             bool: "BOOLEAN",
             dict: "JSON",
         }
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")

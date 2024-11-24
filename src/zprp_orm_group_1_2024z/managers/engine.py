@@ -11,7 +11,6 @@ manager_classes = {
     ManagerType.MYSQL.name: MySQLManager,
 }
 
-
 def create_engine(database_type: str, *args, **kwargs) -> BaseManagerInterface:
     if (manager_class := manager_classes.get(database_type)) is None:
         raise ValueError(f"Unsupported database type: {database_type}")

@@ -1,4 +1,4 @@
-.PHONY: test, start, install_v, install, uncache, lock
+.PHONY: test, start, install_v, install, uncache, lock, db, add, activate, connect_postgresql, connect_mysql, format
 
 test:
 	# Runs pytest for the specified file
@@ -19,9 +19,11 @@ install:
 	pdm install
 
 uncache:
+	# Clears the pdm cache
 	pdm cache clear
 
 lock:
+	# Full dependency resolution, even if the lock file is already up to date.
 	pdm lock
 
 add:
@@ -34,10 +36,24 @@ activate:
 	# Copy thecommand below to activate the virtual environment
 	@pdm venv activate
 
+connect_postgresql:
+	# Connects to the PostgreSQL database
+	psql -U postgres -W -h localhost -p 5432
+
 connect_mysql:
 	# Connects to the MySQL database
-	mysql -h 127.0.0.1 -P 3306 -u root -p --database=database
+	mysql -h 127.0.0.1 -P 3306 -u user -p --database=database
 
 format:
 	# Formats the code using black
 	pdm run black src/zprp_orm_group_1_2024z
+
+db:
+	# Creates the database (Make sure you have docker engine running)
+	docker compose down -v --remove-orphans
+	docker compose build && docker compose up
+
+db_d:
+	# Creates the database in detached mode
+	docker compose down -v --remove-orphans
+	docker compose build && docker compose up -d
