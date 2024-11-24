@@ -30,7 +30,6 @@ def test_select_where(session: Session):
 def test_select_where_like(session: Session):
     statement = select(Player).where(Player.name.like("Daniel")).fetch_all()
     result = session.exec(statement)
-    print(result)
     assert len(result) == 1
     assert result[0]['name'] == "Daniel"
 
@@ -52,7 +51,6 @@ def test_select_multiple_where(input_data, session: Session):
     assert len(result) == 3
 
     statement = select(Hero).where((Hero.id > 4) & (Hero.team_id != None)).fetch_all()
-    print(statement.statement)
     result = session.exec(statement)
     assert len(result) == 2
 

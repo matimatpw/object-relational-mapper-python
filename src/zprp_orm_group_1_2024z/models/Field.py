@@ -45,7 +45,6 @@ class FieldInfo(PydanticFieldInfo):
         return BinaryExpression(self, "<=", other)
 
     def __and__(self, other: Any) -> BinaryExpression:
-        print(self, other)
         return BinaryExpression(self, "AND", other)
 
     def __or__(self, other: Any) -> BinaryExpression:

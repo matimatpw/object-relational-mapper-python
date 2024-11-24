@@ -155,11 +155,6 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         for field, field_info in model.model_fields.items():
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
-            print("field")
-            print("field")
-            print("field")
-            print(field)
-            print(field_info)
             if field_info.foreign_key:
                 table_name, column_name = field_info.foreign_key.split(".")
                 foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")

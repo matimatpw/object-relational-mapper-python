@@ -9,7 +9,6 @@ from zprp_orm_group_1_2024z.models.BaseModel import DeclarativeMeta
 def test_create_table(session_sqlite: Session):
     """Test table creation."""
     result = session_sqlite.get_tables()
-    print(result)
     assert result is not None, "Table should be created successfully"
     assert result[0] == Player.__tablename__, "Table name should match __tablename__"
 

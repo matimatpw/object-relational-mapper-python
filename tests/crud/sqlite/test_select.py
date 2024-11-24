@@ -52,7 +52,6 @@ def test_select_multiple_where(input_data, session: Session):
     assert len(result) == 3
 
     statement = select(Hero).where((Hero.id > 4) & (Hero.team_id != None)).fetch_all()
-    print(statement.statement)
     result = session.exec(statement)
     assert len(result) == 2
 
