@@ -59,13 +59,7 @@ def get_mysql_column_decorators(field_info: FieldInfo):
         if not field_info.foreign_key:
             column_decorators += " AUTO_INCREMENT"
     if field_info.foreign_key:
-        table_name, column_name = field_info.foreign_key.split(".")
-        # column_decorators += f" FOREIGN KEY ({field_name}) REFERENCES {table_name}({column_name})"
-        column_decorators += f" FOREIGN KEY REFERENCES {table_name}({column_name})"
-
-        # Handling ON DELETE action
-        if field_info.ondelete:
-            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
+        pass
     if field_info.unique:
         column_decorators += " UNIQUE"
 

@@ -151,6 +151,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model in MySQL."""
         columns = []
+        foreign_keys = []
         for field, field_info in model.model_fields.items():
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
@@ -159,9 +160,19 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             print("field")
             print(field)
             print(field_info)
+            if field_info.foreign_key:
+                table_name, column_name = field_info.foreign_key.split(".")
+                foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")
+                if field_info.ondelete:
+                    foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
+                else:
+                    foreign_keys[-1] += " ON DELETE CASCADE"
+
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
+
+        columns.extend(foreign_keys)
 
         # Join all column definitions to form the full CREATE TABLE statement
         columns_str = ", ".join(columns)
@@ -189,8 +200,9 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         with self.connection.cursor() as cursor:
             for model in models:
                 if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
-
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
                 else:
 
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
