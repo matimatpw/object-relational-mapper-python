@@ -9,3 +9,9 @@ class BinaryExpression:
 
     def __repr__(self) -> str:
         return f"{self.left} {self.operator} {self.right}"
+
+    def __or__(self, other: Any):
+        return BinaryExpression(self, "OR", other)
+
+    def __and__(self, other: Any):
+        return BinaryExpression(self, "AND", other)
