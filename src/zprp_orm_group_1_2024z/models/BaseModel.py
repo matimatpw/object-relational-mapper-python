@@ -53,7 +53,7 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
                     f"Expected {len(field_names)} arguments, got {len(args)}"
                 )
             kwargs = dict(zip(field_names, args))
-
+        
         super().__init__(**kwargs)
 
     def __repr__(self):

@@ -27,3 +27,28 @@ class Player(BaseModel):
     id: int = Field(primary_key=True)
     name: str = Field()
     age: int = Field()
+
+class Team(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: str = Field(default="field1")
+    field2: str = Field(default='field2')
+
+
+class Hero(BaseModel):
+    __tablename__ = "heroes"
+
+    id: int = Field(primary_key=True)
+    f1: int = Field(default=0)
+    f2: int = Field(default=0)
+
+    team_id: int | None = Field(foreign_key="teams.id")
+
+class Person(BaseModel):
+    __tablename__ = "people"
+
+    id: int = Field(primary_key=True)
+    f1: int = Field(default=0)
+    f2: int = Field(default=0)
+
+    hero_id: int | None = Field(foreign_key="heroes.id")

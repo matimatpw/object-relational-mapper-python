@@ -5,7 +5,6 @@ from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-import logging
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -140,8 +139,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             sql_type = self.__class__.get_sql_type(field_type)
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
-            logging.debug(f"Column string: {column_string}")
-
             columns.append(column_string)
 
         columns_str = ", ".join(columns)

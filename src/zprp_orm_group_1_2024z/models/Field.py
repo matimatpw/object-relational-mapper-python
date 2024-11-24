@@ -2,13 +2,11 @@ from typing import Any, Optional, Union
 from pydantic.fields import FieldInfo as PydanticFieldInfo
 from pydantic._internal._repr import Representation
 
-from zprp_orm_group_1_2024z.models.utils import BinaryExpression
+from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
-        model = kwargs.pop("model", None)
-        field_name = kwargs.pop("field_name", None)
         primary_key = kwargs.pop("primary_key", False)
         foreign_key = kwargs.pop("foreign_key", None)
         ondelete = kwargs.pop("ondelete", None)
@@ -19,8 +17,10 @@ class FieldInfo(PydanticFieldInfo):
                 raise RuntimeError("ondelete can only be used with foreign_key")
 
         super().__init__(default=default, **kwargs)
-        self.model = model
-        self.field_name = field_name
+        self.model = None
+        self.field_name = None
+        self.field_alias = None
+        self.order = "ASC"
         self.primary_key = primary_key
         self.foreign_key = foreign_key
         self.ondelete = ondelete
@@ -44,8 +44,23 @@ class FieldInfo(PydanticFieldInfo):
     def __le__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "<=", other)
 
+    def __and__(self, other: Any) -> BinaryExpression:
+        print(self, other)
+        return BinaryExpression(self, "AND", other)
+
+    def __or__(self, other: Any) -> BinaryExpression:
+        return BinaryExpression(self, "OR", other)
+
     def like(self, pattern: str) -> BinaryExpression:
         return BinaryExpression(self, "LIKE", f"'{pattern}'")
+
+    def asc(self):
+        self.order = "ASC"
+        return self
+
+    def desc(self):
+        self.order = "DESC"
+        return self
 
     #TODO implement __repr__
 
