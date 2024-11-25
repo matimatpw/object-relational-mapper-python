@@ -3,6 +3,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 
+
 class Select:
     def __init__(self, statement, model) -> None:
         self.statement = statement
@@ -42,7 +43,9 @@ class SelectBuilder:
         self.query += f" FROM {primary_model.__tablename__}"
 
     def join(self, model: BaseModel, predicate: BinaryExpression):
-        self.query += f" JOIN {model.__tablename__} ON {process_binary_expression(predicate)}"
+        self.query += (
+            f" JOIN {model.__tablename__} ON {process_binary_expression(predicate)}"
+        )
         return self
 
     def where(self, predicate: BinaryExpression):
@@ -50,7 +53,7 @@ class SelectBuilder:
         return self
 
     def order_by(self, fields: List[FieldInfo]):
-        """ Add ORDER BY clause to the query. """
+        """Add ORDER BY clause to the query."""
         if not fields:
             raise ValueError("No fields provided for ORDER BY")
 
@@ -72,7 +75,6 @@ class SelectBuilder:
 
         return self
 
-
     def fetch_all(self):
         self.query += ";"
         return Select(self.query, self.model)
@@ -85,17 +87,19 @@ class SelectBuilder:
         self.query += f" LIMIT {n};"
         return Select(self.query, self.model)
 
+
 def select(*args):
     formatted_args = []
     for arg in args:
         if isinstance(arg, FieldInfo):
             formatted_args.append(arg)
         else:
-            for field_name, field_info in arg.model_fields.items():
+            for field_name, field_info in arg._fields.items():
                 field_info.field_name = field_name
                 field_info.model = arg
                 formatted_args.append(field_info)
     return SelectBuilder(formatted_args)
+
 
 def process_binary_expression(predicate: BinaryExpression):
     left = predicate.left

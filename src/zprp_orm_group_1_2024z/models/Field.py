@@ -112,12 +112,15 @@ class RelationshipInfo(Representation):
 
         foreign_key_value = getattr(instance, foreign_key_field)
 
-        # TODO: circular import when select imported
-        query = select(self.related_model).where(
-            self.related_model.id == foreign_key_value
+        from zprp_orm_group_1_2024z.crud.select import select
+
+        query = (
+            select(self.related_model)
+            .where(self.related_model.id == foreign_key_value)
+            .fetch_all()
         )
 
-        related_instance = session.exec(query).first()
+        related_instance = session.exec(query)
         return related_instance
 
 

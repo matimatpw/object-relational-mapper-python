@@ -98,10 +98,10 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         if name in self.__dict__:
             return self.__dict__[name]
 
-        if name in self.__class__._fields and isinstance(
-            self.__class__._fields[name], RelationshipInfo
+        if name in self.__class__._relationship_fields and isinstance(
+            self.__class__._relationship_fields[name], RelationshipInfo
         ):
-            relationship_field = self.__class__._fields[name]
+            relationship_field = self.__class__._relationship_fields[name]
             return relationship_field.__get__(self, self.__class__)
 
         raise AttributeError(
