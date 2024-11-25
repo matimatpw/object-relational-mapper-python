@@ -50,7 +50,7 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
-    teams: Team = Relationship(back_populates="heroes")
+    team: ClassVar[Team] = Relationship(back_populates="heroes", related_model=Team)
 
 
 # def run_test_statements(engine: BaseManagerInterface):
@@ -249,7 +249,8 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    test_decorators(sqlite_engine)
+    # test_decorators(sqlite_engine)
+    test_relationship(sqlite_engine)
     # test_decorators(postgresql_engine)
     # BaseModel.clear_tables(postgresql_engine)
     #
