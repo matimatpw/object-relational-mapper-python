@@ -39,7 +39,7 @@ class Team(BaseModel):
     field1: str = Field(default="test")
     field2: int = Field(unique=True)
 
-    heroes: list["Hero"] = Relationship(back_populates="teams")
+    heroes: ClassVar[list["Hero"]] = Relationship(back_populates="teams")
 
 
 class Hero(BaseModel):
@@ -249,7 +249,7 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    # test_decorators(sqlite_engine)
+    test_decorators(sqlite_engine)
     test_relationship(sqlite_engine)
     # test_decorators(postgresql_engine)
     # BaseModel.clear_tables(postgresql_engine)
