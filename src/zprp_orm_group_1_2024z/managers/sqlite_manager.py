@@ -67,7 +67,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         relationships = model._relationship_fields
 
         # check if instance has an attribute of relationship
-        for relationship_name, relationship_info in relationships.items():
+        for relationship_name, _ in relationships.items():
             relation_value = getattr(model, relationship_name, None)
             if (
                 not isinstance(relation_value, RelationshipInfo)
@@ -90,11 +90,17 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         last_inserted_id = cursor.lastrowid
 
+        model.__dict__.clear()
+
         cursor.execute(
             f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?",
             (last_inserted_id,),
         )
         row = cursor.fetchone()
+
+        for field_name, value in zip(model.__annotations__.keys(), row):
+            setattr(model, field_name, value)
+
         return row
 
     def update(self, model: T, obj_id: int = None) -> Optional[T]:

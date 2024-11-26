@@ -50,7 +50,7 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
-    team: Team = Relationship(back_populates="heroes")
+    team: Team = Relationship(back_populates="heroes", related_model=Team)
 
 
 # def run_test_statements(engine: BaseManagerInterface):
@@ -169,34 +169,13 @@ def test_relationship(engine: BaseManagerInterface):
 
     with Session(engine) as session:
 
-        statement = select(Team).fetch_all()
-        result = session.exec(statement)
-        print("reuslts from team table")
-        pprint(result)
-
-        statement = select(Hero).fetch_all()
-        result = session.exec(statement)
-        print("reuslts from hero table")
-        pprint(result)
-
         team = Team(field1="A team", field2=2)
         hero = Hero(f1=10, team=team)
 
         session.insert(hero)
         session.commit()
 
-        statement = select(Team).fetch_all()
-        result = session.exec(statement)
-        print("reuslts from team table")
-        pprint(result)
-
-        statement = select(Hero).fetch_all()
-        result = session.exec(statement)
-        print("reuslts from hero table")
-        pprint(result)
-
         print("reuslts from hero.team")
-        # should print updated team, but prints the old one
         print(hero.team)
 
 

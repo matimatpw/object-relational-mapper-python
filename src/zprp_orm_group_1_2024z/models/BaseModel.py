@@ -1,7 +1,10 @@
 from typing import ClassVar, Any, Dict, List, Tuple, Type, override
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
+from zprp_orm_group_1_2024z.models.Field import (
+    FieldInfo,
+    RelationshipInfo,
+)
 
 
 # Metaclass to manage class-level fields (table columns)
@@ -66,7 +69,6 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         super().__init__(**kwargs)
 
     def __repr__(self):
-
         attrs_format = ", ".join(
             [
                 f"{field}={repr(value)}"

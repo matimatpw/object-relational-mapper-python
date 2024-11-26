@@ -79,49 +79,50 @@ class RelationshipInfo(Representation):
         self.cascade_delete = cascade_delete
         self.link_model = link_model
 
-    # def __get__(self, instance, owner):
-    #
-    #     if instance is None:
-    #         return self
-    #
-    #     if (session := getattr(instance, "_sa_conn", None)) is None:
-    #         raise ValueError(
-    #             "Cannot lazy load data, make sure you do this inside session context"
-    #         )
-    #
-    #     if not self.related_model:
-    #         raise ValueError(
-    #             f"Could not resolve the related model for {self.related_model}."
-    #         )
-    #     foreign_key_field = None
-    #     target_tablename = self.related_model.__tablename__ + ".id"
-    #
-    #     for field_name, _ in owner.__annotations__.items():
-    #         field_metadata = getattr(owner, field_name, None)
-    #         if (
-    #             isinstance(field_metadata, FieldInfo)
-    #             and field_metadata.foreign_key == target_tablename
-    #         ):
-    #             foreign_key_field = field_name
-    #             break
-    #
-    #     if not foreign_key_field:
-    #         raise ValueError(
-    #             f"Could not find a foreign key in {owner.__name__} pointing to {target_tablename}."
-    #         )
-    #
-    #     foreign_key_value = getattr(instance, foreign_key_field)
-    #
-    #     from zprp_orm_group_1_2024z.crud.select import select
-    #
-    #     query = (
-    #         select(self.related_model)
-    #         .where(self.related_model.id == foreign_key_value)
-    #         .fetch_one()
-    #     )
-    #
-    #     related_instance = session.exec(query)
-    #     return related_instance
+    def __get__(self, instance, owner):
+
+        if instance is None:
+            return self
+
+        if (session := getattr(instance, "_sa_conn", None)) is None:
+            raise ValueError(
+                "Cannot lazy load data, make sure you do this inside session context"
+            )
+
+        if not self.related_model:
+            raise ValueError(
+                f"Could not resolve the related model for {self.related_model}."
+            )
+
+        foreign_key_field = None
+        target_tablename = self.related_model.__tablename__ + ".id"
+
+        for field_name, _ in owner.__annotations__.items():
+            field_metadata = getattr(owner, field_name, None)
+            if (
+                isinstance(field_metadata, FieldInfo)
+                and field_metadata.foreign_key == target_tablename
+            ):
+                foreign_key_field = field_name
+                break
+
+        if not foreign_key_field:
+            raise ValueError(
+                f"Could not find a foreign key in {owner.__name__} pointing to {target_tablename}."
+            )
+
+        foreign_key_value = getattr(instance, foreign_key_field)
+
+        from zprp_orm_group_1_2024z.crud.select import select
+
+        query = (
+            select(self.related_model)
+            .where(self.related_model.id == foreign_key_value)
+            .fetch_one()
+        )
+
+        related_instance = session.exec(query)
+        return related_instance
 
 
 def Field(

@@ -42,6 +42,8 @@ class Session:
 
         self.engine.insert(model_instance)
 
+        model_instance._sa_conn = self
+
     def select(self, model: BaseModel):
         return self.engine.select(model)
 
