@@ -1,5 +1,5 @@
 import pytest
-from tests.utils import Player
+from tests.utils import Player, Manager, Team
 from zprp_orm_group_1_2024z.session.session import Session
 
 def test_delete_one_default(session_mysql: Session):
@@ -34,4 +34,45 @@ def test_delete_all_default(session_mysql: Session):
     assert len(result) == 2
     session.delete(Player)
     result = session.select(Player)
+    assert len(result) == 0
+
+
+def test_on_delete_cascade(session_mysql: Session):
+    session = session_mysql
+
+    team = Team(field1="Legia", field2="Warszawa")
+
+    manager = Manager(security_number="123456789", team_id=1)
+
+    session.insert(team)
+    session.insert(manager)
+
+    result = session.select(Manager)
+    assert len(result) == 1
+    assert result[0].id == 1
+    assert result[0].team_id == 1
+
+    session.delete(Team)
+
+    result = session.select(Manager)
+    assert len(result) == 0
+
+def test_on_delete_cascade_false(session_mysql: Session):
+    session = session_mysql
+
+    team = Team(field1="Legia", field2="Warszawa")
+
+    manager = Manager(security_number="123456789", team_id=1)
+
+    session.insert(team)
+    session.insert(manager)
+
+    result = session.select(Manager)
+    assert len(result) == 1
+    assert result[0].id == 1
+    assert result[0].team_id == 1
+
+    session.delete(Team)
+
+    result = session.select(Manager)
     assert len(result) == 0

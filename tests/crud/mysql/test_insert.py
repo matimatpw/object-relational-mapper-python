@@ -1,5 +1,5 @@
 import pytest
-from tests.utils import Player, Manager
+from tests.utils import Player, Manager,Team
 from zprp_orm_group_1_2024z.session.session import Session
 
 def test_insert_default(session_mysql: Session):
@@ -83,5 +83,34 @@ def test_unique_constraint_fail(session_mysql: Session):
     assert len(session.select(Manager)) == 1
     with pytest.raises(Exception):
         session.insert(manager2)
+
+
+def test_foreign_key_correct(session_mysql: Session):
+    session = session_mysql
+
+    team = Team(field1="Legia", field2="Warszawa")
+
+    manager = Manager(security_number="123456789", team_id=1)
+    session.insert(team)
+    session.insert(manager)
+
+    result = session.select(Manager)
+    assert len(result) == 1
+    assert session.select(Team)[0].id == 1
+    assert result[0].id == 1
+    assert result[0].security_number == "123456789"
+    assert result[0].team_id == 1
+
+
+
+def test_foreign_key_fail(session_mysql: Session):
+    session = session_mysql
+
+    team = Team(field1="Legia", field2="Warszawa")
+
+    manager = Manager(security_number="123456789", team_id=1)
+
+    with pytest.raises(Exception):
+        session.insert(manager)
 
 

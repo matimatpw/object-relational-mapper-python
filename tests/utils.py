@@ -61,4 +61,4 @@ class Manager(BaseModel):
     f1: int = Field(default=0)
 
     security_number: str = Field(unique=True)
-    team_id: int | None = Field(foreign_key="teams.id")
+    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
