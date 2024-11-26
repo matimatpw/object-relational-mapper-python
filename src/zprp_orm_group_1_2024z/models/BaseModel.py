@@ -90,23 +90,23 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         models = [subclass for subclass in DeclarativeMeta.subclasses]
         engine.clear_tables(models)
 
-    def __getattr__(self, name):
-        """
-        Intercept access to undefined attributes (including relationships like 'teams')
-        to trigger lazy loading of relationships.
-        """
-        if name in self.__dict__:
-            return self.__dict__[name]
-
-        if name in self.__class__._relationship_fields and isinstance(
-            self.__class__._relationship_fields[name], RelationshipInfo
-        ):
-            relationship_field = self.__class__._relationship_fields[name]
-            return relationship_field.__get__(self, self.__class__)
-
-        raise AttributeError(
-            f"'{self.__class__.__name__}' object has no attribute '{name}'"
-        )
+    # def __getattr__(self, name):
+    #     """
+    #     Intercept access to undefined attributes (including relationships like 'teams')
+    #     to trigger lazy loading of relationships.
+    #     """
+    #     if name in self.__dict__:
+    #         return self.__dict__[name]
+    #
+    #     if name in self.__class__._relationship_fields and isinstance(
+    #         self.__class__._relationship_fields[name], RelationshipInfo
+    #     ):
+    #         relationship_field = self.__class__._relationship_fields[name]
+    #         return relationship_field.__get__(self, self.__class__)
+    #
+    #     raise AttributeError(
+    #         f"'{self.__class__.__name__}' object has no attribute '{name}'"
+    #     )
 
     def __iter__(self):
         """

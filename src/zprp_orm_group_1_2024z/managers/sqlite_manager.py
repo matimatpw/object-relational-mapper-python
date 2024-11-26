@@ -8,7 +8,7 @@ from zprp_orm_group_1_2024z.managers.utils import (
     get_model_primary_key,
 )
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
+from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -62,6 +62,23 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         return result
 
     def insert(self, model) -> T:
+
+        # get relationships
+        relationships = model._relationship_fields
+
+        # check if instance has an attribute of relationship
+        for relationship_name, relationship_info in relationships.items():
+            relation_value = getattr(model, relationship_name, None)
+            if (
+                not isinstance(relation_value, RelationshipInfo)
+                and relation_value.id is None
+            ):
+                insertion_result = self.insert(relation_value)
+
+                related_field_name = f"{relationship_name}_id"
+                related_id = dict(insertion_result).get("id")
+                setattr(model, related_field_name, related_id)
+
         columns = ", ".join(model._fields.keys())
         placeholders = ", ".join(["?"] * len(dict(model)))
         sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders})"
@@ -198,4 +215,3 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT") + " NOT NULL"
-

@@ -39,7 +39,7 @@ class Team(BaseModel):
     field1: str = Field(default="test")
     field2: int = Field(unique=True)
 
-    heroes: ClassVar[list["Hero"]] = Relationship(back_populates="teams")
+    heroes: list["Hero"] = Relationship(back_populates="teams")
 
 
 class Hero(BaseModel):
@@ -50,7 +50,7 @@ class Hero(BaseModel):
     f2: int = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
-    team: ClassVar[Team] = Relationship(back_populates="heroes", related_model=Team)
+    team: Team = Relationship(back_populates="heroes")
 
 
 # def run_test_statements(engine: BaseManagerInterface):
@@ -168,14 +168,35 @@ def test_relationship(engine: BaseManagerInterface):
     BaseModel.create_tables(engine)
 
     with Session(engine) as session:
-        team = Team(field1="A team", field2=2)
-        session.insert(team)
-        session.commit()
 
-        hero = Hero(team_id=1, f1=10)
+        statement = select(Team).fetch_all()
+        result = session.exec(statement)
+        print("reuslts from team table")
+        pprint(result)
+
+        statement = select(Hero).fetch_all()
+        result = session.exec(statement)
+        print("reuslts from hero table")
+        pprint(result)
+
+        team = Team(field1="A team", field2=2)
+        hero = Hero(f1=10, team=team)
+
         session.insert(hero)
         session.commit()
 
+        statement = select(Team).fetch_all()
+        result = session.exec(statement)
+        print("reuslts from team table")
+        pprint(result)
+
+        statement = select(Hero).fetch_all()
+        result = session.exec(statement)
+        print("reuslts from hero table")
+        pprint(result)
+
+        print("reuslts from hero.team")
+        # should print updated team, but prints the old one
         print(hero.team)
 
 
@@ -249,7 +270,7 @@ def main():
     # print("\n\n\n")
     # run_test_statements(mysql_engine)
     # print("\n")
-    test_decorators(sqlite_engine)
+    # test_decorators(sqlite_engine)
     test_relationship(sqlite_engine)
     # test_decorators(postgresql_engine)
     # BaseModel.clear_tables(postgresql_engine)
