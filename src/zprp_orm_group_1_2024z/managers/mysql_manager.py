@@ -153,6 +153,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         columns = []
         foreign_keys = []
         for field, field_info in model.model_fields.items():
+            logging.info(f"field_info {field_info.ondelete}")
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
             if field_info.foreign_key:
@@ -160,12 +161,13 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")
                 if field_info.ondelete:
                     foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
-                else:
-                    foreign_keys[-1] += " ON DELETE CASCADE"
+                # else:
+                #     foreign_keys[-1] += " ON DELETE SET NULL"
 
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
+
 
         columns.extend(foreign_keys)
 
