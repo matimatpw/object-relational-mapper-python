@@ -3,8 +3,12 @@ from typing import Any, Generic, Optional, Type, TypeVar, Union, get_origin
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
+from zprp_orm_group_1_2024z.managers.utils import (
+    get_column_decorators,
+    get_model_primary_key,
+)
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -22,9 +26,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         database_path = database_settings["path"]
         if cls.connection is None:
             cls.connection = sqlite3.connect(database_path)
-            cls.connection.row_factory = (
-                sqlite3.Row
-            )
+            cls.connection.row_factory = sqlite3.Row
 
     def select(self, model, *fields: str, **conditions):
         """
@@ -59,21 +61,46 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         return result
 
-    def insert(self, model) -> T:
-        columns = ", ".join(vars(model).keys())
-        placeholders = ", ".join(["?"] * len(vars(model)))
+    def insert(self, model: T) -> T:
+
+        # get relationships
+        relationships = model._relationship_fields
+
+        # check if instance has an attribute of relationship
+        for relationship_name, _ in relationships.items():
+            relation_value = getattr(model, relationship_name, None)
+            if (
+                not isinstance(relation_value, RelationshipInfo)
+                and relation_value.id is None
+            ):
+                insertion_result = self.insert(relation_value)
+
+                related_field_name = f"{relationship_name}_id"
+                related_id = dict(insertion_result).get("id")
+                setattr(model, related_field_name, related_id)
+
+        columns = ", ".join(model._fields.keys())
+        placeholders = ", ".join(["?"] * len(dict(model)))
         sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders})"
 
         cursor = self.connection.cursor()
-        cursor.execute(sql, tuple(vars(model).values()))
+        cursor.execute(sql, tuple(dict(model).values()))
         self.connection.commit()
         row_id = cursor.lastrowid
 
-
         last_inserted_id = cursor.lastrowid
 
-        cursor.execute(f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?", (last_inserted_id,))
+        model.__dict__.clear()
+
+        cursor.execute(
+            f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?",
+            (last_inserted_id,),
+        )
         row = cursor.fetchone()
+
+        for field_name, value in zip(model.__annotations__.keys(), row):
+            setattr(model, field_name, value)
+
         return row
 
     def update(self, model: T, obj_id: int = None) -> Optional[T]:
@@ -122,7 +149,9 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         else:
             model = model_or_instance
             if obj_id is None:
-                raise ValueError("Record ID must be provided when passing the model class")
+                raise ValueError(
+                    "Record ID must be provided when passing the model class"
+                )
 
         sql = f"DELETE FROM {model.__tablename__} WHERE {primary_key_field} = ?"
 
@@ -135,6 +164,8 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         """Creates the table for the given model."""
         columns = []
         for field, field_info in model.model_fields.items():
+            if not isinstance(field_info, FieldInfo):
+                continue
             field_type = field_info.annotation
             sql_type = self.__class__.get_sql_type(field_type)
             column_string = f"{field} {sql_type}"
