@@ -61,7 +61,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         return result
 
-    def insert(self, model) -> T:
+    def insert(self, model: T) -> T:
 
         # get relationships
         relationships = model._relationship_fields

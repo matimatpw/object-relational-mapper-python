@@ -51,6 +51,7 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     classes: ClassVar[Any] = []
 
     _fields: ClassVar[Dict[str, Any]] = {}
+    _relationship_fields: ClassVar[Dict[str, Any]] = {}
 
     def __init__(self, *args: Tuple[Any], **kwargs: Dict[str, Any]):
         """
@@ -115,7 +116,7 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         Iterate over database-relevant fields only.
         """
         for field, value in vars(self).items():
-            if field in self.__fields__ and isinstance(
+            if field in self.model_fields and isinstance(
                 self.model_fields[field], FieldInfo
             ):
                 yield field, value
