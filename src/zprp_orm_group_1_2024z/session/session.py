@@ -5,9 +5,13 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 
 class Session:
+
     def __init__(self, engine: BaseManagerInterface):
         self.engine = engine
         self.connection = None
+
+        # TODO: temp, should implement own container for this
+        self._identy_map = []
 
     def __enter__(self):
         if self.engine.connection is None:
@@ -17,6 +21,10 @@ class Session:
         self.connection = self.engine.connection
         self._start_transaction()
         return self
+
+    def _remove_identies(self):
+        for identy in self._identy_map:
+            identy._sa_conn = None
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         try:
@@ -28,7 +36,13 @@ class Session:
             pass
 
     def insert(self, model_instance):
+
+        self._identy_map.append(model_instance)
+        model_instance._sa_conn = self
+
         self.engine.insert(model_instance)
+
+        model_instance._sa_conn = self
 
     def select(self, model: BaseModel):
         return self.engine.select(model)
@@ -38,7 +52,9 @@ class Session:
             return self.engine.delete_one(model_instance, obj_id)
         return self.engine.delete_all(model_instance)
 
-    def update(self, model_or_instance: BaseModel, dictionary: dict = None, obj_id: int = None):
+    def update(
+        self, model_or_instance: BaseModel, dictionary: dict = None, obj_id: int = None
+    ):
         if dictionary:
             model_data = {name: value for name, value in dictionary.items()}
             model = model_or_instance(**model_data)

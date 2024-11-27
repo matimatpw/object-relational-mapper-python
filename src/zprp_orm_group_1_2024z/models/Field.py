@@ -1,11 +1,12 @@
 from typing import Any, Optional, Union
 from pydantic.fields import FieldInfo as PydanticFieldInfo
 from pydantic._internal._repr import Representation
-
 from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
+
 
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
+
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
         primary_key = kwargs.pop("primary_key", False)
         foreign_key = kwargs.pop("foreign_key", None)
@@ -61,7 +62,7 @@ class FieldInfo(PydanticFieldInfo):
         self.order = "DESC"
         return self
 
-    #TODO implement __repr__
+    # TODO implement __repr__
 
 
 class RelationshipInfo(Representation):
@@ -69,12 +70,59 @@ class RelationshipInfo(Representation):
         self,
         *,
         back_populates: Optional[str] = None,
+        related_model: Optional[Any] = None,
         cascade_delete: Optional[bool] = False,
-        link_model: Optional[Any] = None
+        link_model: Optional[Any] = None,
     ) -> None:
         self.back_populates = back_populates
+        self.related_model = related_model
         self.cascade_delete = cascade_delete
         self.link_model = link_model
+
+    def __get__(self, instance, owner):
+
+        if instance is None:
+            return self
+
+        if (session := getattr(instance, "_sa_conn", None)) is None:
+            raise ValueError(
+                "Cannot lazy load data, make sure you do this inside session context"
+            )
+
+        if not self.related_model:
+            raise ValueError(
+                f"Could not resolve the related model for {self.related_model}."
+            )
+
+        foreign_key_field = None
+        target_tablename = self.related_model.__tablename__ + ".id"
+
+        for field_name, _ in owner.__annotations__.items():
+            field_metadata = getattr(owner, field_name, None)
+            if (
+                isinstance(field_metadata, FieldInfo)
+                and field_metadata.foreign_key == target_tablename
+            ):
+                foreign_key_field = field_name
+                break
+
+        if not foreign_key_field:
+            raise ValueError(
+                f"Could not find a foreign key in {owner.__name__} pointing to {target_tablename}."
+            )
+
+        foreign_key_value = getattr(instance, foreign_key_field)
+
+        from zprp_orm_group_1_2024z.crud.select import select
+
+        query = (
+            select(self.related_model)
+            .where(self.related_model.id == foreign_key_value)
+            .fetch_one()
+        )
+
+        related_instance = session.exec(query)
+        return related_instance
 
 
 def Field(
@@ -83,27 +131,29 @@ def Field(
     primary_key: Union[bool, None] = None,
     foreign_key: Any = None,
     unique: Union[bool, None] = None,
-    ondelete: Union[str, None] = None
+    ondelete: Union[str, None] = None,
 ) -> Any:
     field_info = FieldInfo(
         default,
         primary_key=primary_key,
         foreign_key=foreign_key,
         unique=unique,
-        ondelete=ondelete)
+        ondelete=ondelete,
+    )
     return field_info
-
 
 
 def Relationship(
     *,
     back_populates: Optional[str] = None,
+    related_model: Optional[Any] = None,
     cascade_delete: Optional[bool] = False,
-    link_model: Optional[Any] = None
+    link_model: Optional[Any] = None,
 ) -> Any:
     relationship_info = RelationshipInfo(
         back_populates=back_populates,
+        related_model=related_model,
         cascade_delete=cascade_delete,
-        link_model=link_model
+        link_model=link_model,
     )
     return relationship_info
