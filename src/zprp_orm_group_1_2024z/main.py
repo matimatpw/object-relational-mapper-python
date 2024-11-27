@@ -47,7 +47,7 @@ class Hero(BaseModel):
     f1: int = Field(default=0)
     f2: int = Field(default=0)
 
-    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")  # Hero references Team
+    team_id: int | None = Field(foreign_key="teams.id")  # Hero references Team
 
 
 # def run_test_statements(engine: BaseManagerInterface):
@@ -145,8 +145,8 @@ def test_decorators(engine: BaseManagerInterface):
         result = session.exec(heros)
         pprint(result)
         # Delete the team
-        print("Deleting the ...")
-        session.delete(hero)
+        print("Deleting the team")
+        session.delete(team)
         session.commit()
 
         statement = select(Team).fetch_all()

@@ -4,6 +4,10 @@ test:
 	# Runs pytest for the specified file
 	pytest
 
+test_cov:
+	# Runs pytest with coverage
+	pytest --cov=src
+
 start:
 	# Runs the main Python script
 	pdm run python src/zprp_orm_group_1_2024z/main.py

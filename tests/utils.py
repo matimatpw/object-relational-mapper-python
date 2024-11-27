@@ -52,3 +52,23 @@ class Person(BaseModel):
     f2: int = Field(default=0)
 
     hero_id: int | None = Field(foreign_key="heroes.id")
+
+
+class Manager(BaseModel):
+    __tablename__ = "managers"
+
+    id: int = Field(primary_key=True)
+    f1: int = Field(default=0)
+
+    security_number: str = Field(unique=True)
+    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
+
+
+class Manager2(BaseModel):
+    __tablename__ = "managers"
+
+    id: int = Field(primary_key=True)
+    f1: int = Field(default=0)
+
+    security_number: str = Field(unique=True)
+    team_id: int | None = Field(foreign_key="teams.id", ondelete="SET NULL")
