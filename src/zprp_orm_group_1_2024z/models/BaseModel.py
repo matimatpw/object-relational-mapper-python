@@ -60,7 +60,7 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         2. `BaseModel(*args)` where args match the field order defined in the model.
         """
         if args and not kwargs:
-            field_names = self._fields.keys()
+            field_names = self.db_fields().keys()
             if len(args) != len(field_names):
                 raise ValueError(
                     f"Expected {len(field_names)} arguments, got {len(args)}"
@@ -84,6 +84,20 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         return {field: getattr(self, field) for field in self.__dict__}
 
     @classmethod
+    def db_fields(cls):
+        """
+        Get all fields that are in the database, without any relationship fields
+        """
+        return cls._fields
+
+    @classmethod
+    def relationship_fields(cls):
+        """
+        Get all relationship fields, that are declared in model
+        """
+        return cls._relationship_fields
+
+    @classmethod
     def create_tables(cls, engine: BaseManagerInterface):
         for subclass in DeclarativeMeta.subclasses:
             engine.create_table(subclass)
@@ -92,24 +106,6 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
     def clear_tables(cls, engine: BaseManagerInterface):
         models = [subclass for subclass in DeclarativeMeta.subclasses]
         engine.clear_tables(models)
-
-    # def __getattr__(self, name):
-    #     """
-    #     Intercept access to undefined attributes (including relationships like 'teams')
-    #     to trigger lazy loading of relationships.
-    #     """
-    #     if name in self.__dict__:
-    #         return self.__dict__[name]
-    #
-    #     if name in self.__class__._relationship_fields and isinstance(
-    #         self.__class__._relationship_fields[name], RelationshipInfo
-    #     ):
-    #         relationship_field = self.__class__._relationship_fields[name]
-    #         return relationship_field.__get__(self, self.__class__)
-    #
-    #     raise AttributeError(
-    #         f"'{self.__class__.__name__}' object has no attribute '{name}'"
-    #     )
 
     def __iter__(self):
         """
