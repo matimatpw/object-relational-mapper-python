@@ -1,3 +1,4 @@
+from typing_extensions import is_protocol
 import pymysql
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 
@@ -6,16 +7,21 @@ from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.crud.select import Select
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
+from zprp_orm_group_1_2024z.managers.utils import (
+    get_column_decorators,
+    get_model_primary_key,
+)
 import logging
+
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 T = TypeVar("T", bound=BaseModel)
 
+
 class MySQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.MYSQL
-
 
     def __init__(self):
         pass
@@ -30,8 +36,8 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 password=database_settings["password"],
                 database=database_settings["db"],
                 port=database_settings["port"],
-                charset='utf8mb4',
-                cursorclass=pymysql.cursors.DictCursor
+                charset="utf8mb4",
+                cursorclass=pymysql.cursors.DictCursor,
             )
 
     def select(self, model, *fields: str, **conditions):
@@ -68,7 +74,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         placeholders = []
         values = []
 
-        for field_name, field_info in model_instance.__class__.model_fields.items():
+        for field_name, field_info in model_instance.__class__._fields.items():
             value = getattr(model_instance, field_name)
             if field_info.primary_key and not value:
                 continue
@@ -86,14 +92,16 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
             last_inserted_id = cursor.lastrowid
 
-            cursor.execute(f"SELECT * FROM {model_instance.__class__.__tablename__} WHERE id = %s", (last_inserted_id,))
+            cursor.execute(
+                f"SELECT * FROM {model_instance.__class__.__tablename__} WHERE id = %s",
+                (last_inserted_id,),
+            )
             row = cursor.fetchone()
 
         if row is None:
             raise Exception("Insert failed, no row was returned.")
 
         return model_instance.__class__(**row)
-
 
     def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """Updates a record with the given ID."""
@@ -109,7 +117,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model.model_fields
+            for field in model._fields
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
@@ -153,12 +161,15 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         columns = []
         foreign_keys = []
         for field, field_info in model.model_fields.items():
-            logging.info(f"field_info {field_info.ondelete}")
+            if not isinstance(field_info, FieldInfo):
+                continue
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
             if field_info.foreign_key:
                 table_name, column_name = field_info.foreign_key.split(".")
-                foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")
+                foreign_keys.append(
+                    f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})"
+                )
                 if field_info.ondelete:
                     foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
                 # else:
@@ -182,7 +193,6 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             cursor.execute(sql)
             self.connection.commit()
 
-
     def get_tables(self):
         """Returns names of all tables in the database."""
         with self.connection.cursor() as cursor:
@@ -196,9 +206,14 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         """Drops the tables for the given models."""
         with self.connection.cursor() as cursor:
             for model in models:
-                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
+                if any(
+                    "ondelete" in field.__dict__
+                    for field in model.model_fields.values()
+                ):
                     cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
-                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                    cursor.execute(
+                        f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;"
+                    )
                     cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
                 else:
 

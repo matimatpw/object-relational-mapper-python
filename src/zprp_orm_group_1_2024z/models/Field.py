@@ -122,7 +122,7 @@ class RelationshipInfo(Representation):
         )
 
         related_instance = session.exec(query)
-        return related_instance
+        return self.related_model(**related_instance[0])
 
 
 def Field(
