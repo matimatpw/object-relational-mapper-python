@@ -1,9 +1,17 @@
 import pytest
-from tests.utils import MY_SQL_DB_SETTINGS, POSTGRESQL_DB_SETTINGS, SQLITE_DB_SETTINGS, Hero, Person, Player, Team
+from tests.utils import (
+    MY_SQL_DB_SETTINGS,
+    POSTGRESQL_DB_SETTINGS,
+    SQLITE_DB_SETTINGS,
+    Hero,
+    Person,
+    Player,
+    Team,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
-from zprp_orm_group_1_2024z.models.Field import Field
+
 
 @pytest.fixture
 def session_sqlite():
@@ -13,6 +21,7 @@ def session_sqlite():
         yield session
     BaseModel.clear_tables(engine)
 
+
 @pytest.fixture
 def session_postgresql():
     engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
@@ -20,6 +29,7 @@ def session_postgresql():
     with Session(engine) as session:
         yield session
     BaseModel.clear_tables(engine)
+
 
 @pytest.fixture
 def session_mysql():
@@ -32,7 +42,7 @@ def session_mysql():
 
 @pytest.fixture
 def input_data(request):
-    session: Session = request.getfixturevalue('session')
+    session: Session = request.getfixturevalue("session")
 
     team1 = Team(field1="abc", field2="abcd")
     team2 = Team(field1="abc", field2="abcdasdsad")
@@ -74,3 +84,4 @@ def input_data(request):
     session.insert(person4)
     session.insert(person5)
     session.commit()
+

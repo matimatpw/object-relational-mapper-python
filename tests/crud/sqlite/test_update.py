@@ -2,6 +2,7 @@ import pytest
 from tests.utils import Player
 from zprp_orm_group_1_2024z.session.session import Session
 
+
 def test_update_default(session_sqlite: Session):
     session = session_sqlite
     player1 = Player(id=1, name="Daniel", age=20)
@@ -16,6 +17,7 @@ def test_update_default(session_sqlite: Session):
     result = session.select(Player)
     assert result[0].name == "Daniel"
     assert result[1].name == "DanielUpdated"
+
 
 def test_update_multiple_fields(session_sqlite: Session):
     session = session_sqlite
@@ -33,6 +35,7 @@ def test_update_multiple_fields(session_sqlite: Session):
     assert result.name == "DanielUpdated"
     assert result.age == 23
 
+
 def test_update_with_dict(session_sqlite: Session):
     session = session_sqlite
     player1 = Player(id=1, name="Daniel", age=20)
@@ -47,3 +50,4 @@ def test_update_with_dict(session_sqlite: Session):
     result = session.update(Player, update_dict, 2)
     assert result.name == "DanielUpdated"
     assert result.age == 23
+
