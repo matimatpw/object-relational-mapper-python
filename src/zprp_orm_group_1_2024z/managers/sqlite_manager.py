@@ -63,7 +63,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
     def insert(self, model: T) -> T:
 
-        columns = ", ".join(model._fields.keys())
+        columns = ", ".join(model.db_fields().keys())
         placeholders = ", ".join(["?"] * len(dict(model)))
         sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders})"
 
@@ -96,7 +96,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model._fields
+            for field in model.db_fields()
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
@@ -142,7 +142,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
     def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
         columns = []
-        for field, field_info in model.model_fields.items():
+        for field, field_info in model.db_fields().items():
             if not isinstance(field_info, FieldInfo):
                 continue
             field_type = field_info.annotation

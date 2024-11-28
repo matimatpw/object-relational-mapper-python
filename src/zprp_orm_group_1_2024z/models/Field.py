@@ -97,12 +97,9 @@ class RelationshipInfo(Representation):
         foreign_key_field = None
         target_tablename = self.related_model.__tablename__ + ".id"
 
-        for field_name, _ in owner.__annotations__.items():
+        for field_name, _ in owner.db_fields().items():
             field_metadata = getattr(owner, field_name, None)
-            if (
-                isinstance(field_metadata, FieldInfo)
-                and field_metadata.foreign_key == target_tablename
-            ):
+            if field_metadata.foreign_key == target_tablename:
                 foreign_key_field = field_name
                 break
 

@@ -61,7 +61,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         columns = []
         placeholders = []
         values = []
-        for field_name, field_info in model._fields.items():
+        for field_name, field_info in model.db_fields().items():
             value = getattr(model, field_name)
             if field_info.primary_key and not value:
                 continue
@@ -93,7 +93,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model._fields
+            for field in model.db_fields()
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
@@ -138,7 +138,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model."""
         columns = []
-        for field, field_info in model._fields.items():
+        for field, field_info in model.db_fields().items():
             field_type = field_info.annotation
             sql_type = (
                 "SERIAL"

@@ -49,7 +49,7 @@ class Session:
         model_instance._sa_conn = self
 
         # get relationships
-        relationships = model_instance._relationship_fields
+        relationships = model_instance.relationship_fields()
 
         # check if instance has an attribute of relationship
         for relationship_name, _ in relationships.items():
@@ -58,6 +58,7 @@ class Session:
                 not isinstance(relation_value, RelationshipInfo)
                 and relation_value.id is None
             ):
+                # recursive insert
                 insertion_result = self.insert(relation_value)
 
                 related_field_name = f"{relationship_name}_id"

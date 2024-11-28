@@ -74,7 +74,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         placeholders = []
         values = []
 
-        for field_name, field_info in model_instance.__class__._fields.items():
+        for field_name, field_info in model_instance.__class__.db_fields().items():
             value = getattr(model_instance, field_name)
             if field_info.primary_key and not value:
                 continue
@@ -117,7 +117,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model._fields
+            for field in model.db_fields()
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
@@ -178,7 +178,6 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
-
 
         columns.extend(foreign_keys)
 
