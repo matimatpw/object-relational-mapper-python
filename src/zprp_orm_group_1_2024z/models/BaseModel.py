@@ -59,7 +59,7 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         2. `BaseModel(*args)` where args match the field order defined in the model.
         """
         if args and not kwargs:
-            field_names = self.__annotations__.keys()
+            field_names = self._fields.keys()
             if len(args) != len(field_names):
                 raise ValueError(
                     f"Expected {len(field_names)} arguments, got {len(args)}"
