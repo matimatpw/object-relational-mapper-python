@@ -17,6 +17,13 @@ PARAM_MYSQL = "mysql"
 PARAM_POSTGRESQL = "postgresql"
 
 
+ENGINE_SETTINGS = {
+    PARAM_SQLITE: ("SQLITE", SQLITE_DB_SETTINGS),
+    PARAM_MYSQL: ("MYSQL", MY_SQL_DB_SETTINGS),
+    PARAM_POSTGRESQL: ("POSTGRESQL", POSTGRESQL_DB_SETTINGS),
+}
+
+
 @pytest.fixture(
     params=[
         pytest.param(PARAM_SQLITE, id="SQLite Session"),
@@ -25,14 +32,11 @@ PARAM_POSTGRESQL = "postgresql"
     ]
 )
 def session(request):
-    if request.param == PARAM_SQLITE:
-        engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    elif request.param == PARAM_MYSQL:
-        engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    elif request.param == PARAM_POSTGRESQL:
-        engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    else:
+    engine_type = ENGINE_SETTINGS.get(request.param)
+    if engine_type is None:
         raise ValueError(f"Unsupported session type: {request.param}")
+
+    engine = create_engine(*engine_type)
 
     BaseModel.create_tables(engine)
     with Session(engine) as session:
