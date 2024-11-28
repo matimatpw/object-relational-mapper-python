@@ -12,17 +12,24 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 
-@pytest.fixture(params=[
-    pytest.param("sqlite", id="SQLite Session"),
-    pytest.param("mysql", id="MySQL Session"),
-    pytest.param("postgresql", id="PostgreSQL Session"),
-])
+PARAM_SQLITE = "sqlite"
+PARAM_MYSQL = "mysql"
+PARAM_POSTGRESQL = "postgresql"
+
+
+@pytest.fixture(
+    params=[
+        pytest.param(PARAM_SQLITE, id="SQLite Session"),
+        pytest.param(PARAM_MYSQL, id="MySQL Session"),
+        pytest.param(PARAM_POSTGRESQL, id="PostgreSQL Session"),
+    ]
+)
 def session(request):
-    if request.param == "sqlite":
+    if request.param == PARAM_SQLITE:
         engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    elif request.param == "mysql":
+    elif request.param == PARAM_MYSQL:
         engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    elif request.param == "postgresql":
+    elif request.param == PARAM_POSTGRESQL:
         engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     else:
         raise ValueError(f"Unsupported session type: {request.param}")
@@ -77,5 +84,3 @@ def input_data(request):
     session.insert(person4)
     session.insert(person5)
     session.commit()
-
-
