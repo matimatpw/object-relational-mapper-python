@@ -1,5 +1,5 @@
 import pymysql
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic
+from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 
 import pymysql.cursors
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
@@ -7,7 +7,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
-
+import logging
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -151,16 +151,31 @@ class MySQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model in MySQL."""
         columns = []
+        foreign_keys = []
         for field, field_info in model.model_fields.items():
+            logging.info(f"field_info {field_info.ondelete}")
             field_type = field_info.annotation
             sql_type = self.get_sql_type(field_type)
+            if field_info.foreign_key:
+                table_name, column_name = field_info.foreign_key.split(".")
+                foreign_keys.append(f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})")
+                if field_info.ondelete:
+                    foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
+                # else:
+                #     foreign_keys[-1] += " ON DELETE SET NULL"
+
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
 
+
+        columns.extend(foreign_keys)
+
         # Join all column definitions to form the full CREATE TABLE statement
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
+
+        logging.info(f"Creating table {model.__tablename__} with SQL: {sql}")
 
         # Execute the SQL query to create the table
         with self.connection.cursor() as cursor:
@@ -181,7 +196,13 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         """Drops the tables for the given models."""
         with self.connection.cursor() as cursor:
             for model in models:
-                cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
+                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                    cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
+                else:
+
+                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
     def exec(self, select: Select):
@@ -199,10 +220,12 @@ class MySQLManager(Generic[T], BaseManagerInterface):
     def get_sql_type(python_type: Type) -> str:
         """Converts a Python type to an SQL type."""
         mapping = {
-            int: "int",
-            str: "varchar(255)",
+            int: "INT",
+            str: "VARCHAR(255)",
             float: "REAL",
             bool: "BOOLEAN",
             dict: "TEXT",
         }
-        return mapping.get(python_type, "TEXT")
+        if get_origin(python_type):
+            return mapping.get(python_type.__args__[0], "TEXT")
+        return mapping.get(python_type, "VARCHAR(255)")
