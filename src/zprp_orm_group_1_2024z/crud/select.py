@@ -94,7 +94,7 @@ def select(*args):
         if isinstance(arg, FieldInfo):
             formatted_args.append(arg)
         else:
-            for field_name, field_info in arg._fields.items():
+            for field_name, field_info in arg.db_fields().items():
                 field_info.field_name = field_name
                 field_info.model = arg
                 formatted_args.append(field_info)

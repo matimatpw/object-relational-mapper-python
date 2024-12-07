@@ -3,10 +3,14 @@ from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.managers.utils import get_column_decorators, get_model_primary_key
+from zprp_orm_group_1_2024z.managers.utils import (
+    get_column_decorators,
+    get_model_primary_key,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
+
 
 class PostgreSQLManager(Generic[T], BaseManagerInterface):
     connection = None
@@ -19,11 +23,11 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def set_connection(cls, database_settings: dict):
         if cls.connection is None:
             cls.connection = psycopg2.connect(
-                host=database_settings['host'],
-                port=database_settings['port'],
-                database=database_settings['database'],
-                user=database_settings['user'],
-                password=database_settings['password']
+                host=database_settings["host"],
+                port=database_settings["port"],
+                database=database_settings["database"],
+                user=database_settings["user"],
+                password=database_settings["password"],
             )
 
     def select(self, model, *fields: str, **conditions):
@@ -57,7 +61,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         columns = []
         placeholders = []
         values = []
-        for field_name, field_info in model.model_fields.items():
+        for field_name, field_info in model.db_fields().items():
             value = getattr(model, field_name)
             if field_info.primary_key and not value:
                 continue
@@ -89,7 +93,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model.model_fields
+            for field in model.db_fields()
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = %s" for field in data.keys()])
@@ -120,7 +124,9 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         else:
             model = model_or_instance
             if obj_id is None:
-                raise ValueError("Record ID must be provided when passing the model class")
+                raise ValueError(
+                    "Record ID must be provided when passing the model class"
+                )
 
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 
@@ -132,9 +138,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     def create_table(self, model):
         """Creates the table for the given model."""
         columns = []
-        for field, field_info in model.model_fields.items():
+        for field, field_info in model.db_fields().items():
             field_type = field_info.annotation
-            sql_type = "SERIAL" if field_info.primary_key else self.__class__.get_sql_type(field_type)
+            sql_type = (
+                "SERIAL"
+                if field_info.primary_key
+                else self.__class__.get_sql_type(field_type)
+            )
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
@@ -161,8 +171,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         with self.connection.cursor() as cursor:
             for model in models:
 
-                if any('ondelete' in field.__dict__ for field in model.model_fields.values()):
-                    cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;")
+                if any(
+                    "ondelete" in field.__dict__
+                    for field in model.model_fields.values()
+                ):
+                    cursor.execute(
+                        f"DROP TABLE IF EXISTS {model.__tablename__} CASCADE;"
+                    )
                 else:
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()

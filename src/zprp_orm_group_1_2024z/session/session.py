@@ -1,7 +1,9 @@
 from typing import Union
+from zprp_orm_group_1_2024z.crud.select import select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.models.Field import RelationshipInfo
 
 
 class Session:
@@ -22,9 +24,10 @@ class Session:
         self._start_transaction()
         return self
 
-    def _remove_identies(self):
+    def _remove_conn_from_identies(self):
         for identy in self._identy_map:
-            identy._sa_conn = None
+            if getattr(identy, "_sa_conn", None) is not None:
+                delattr(identy, "_sa_conn")
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         try:
@@ -33,16 +36,72 @@ class Session:
             else:
                 self.connection.rollback()
         finally:
+            self._remove_conn_from_identies()
             pass
 
     def insert(self, model_instance):
+        """
+        Insert the model instance, resolving relationships recursively
+        and delegating actual insertion to the engine.
+        """
 
         self._identy_map.append(model_instance)
         model_instance._sa_conn = self
 
-        self.engine.insert(model_instance)
+        # get relationships
+        relationships = model_instance.relationship_fields()
+
+        # check if instance has an attribute of relationship
+        for relationship_name, _ in relationships.items():
+            relation_value = getattr(model_instance, relationship_name, None)
+            if (
+                not isinstance(relation_value, RelationshipInfo)
+                and relation_value.id is None
+            ):
+                # recursive insert
+                insertion_result = self.insert(relation_value)
+
+                related_field_name = f"{relationship_name}_id"
+                related_id = dict(insertion_result).get("id")
+                setattr(model_instance, related_field_name, related_id)
+
+        inserted_instance = self.engine.insert(model_instance)
+
+        # clear all model attributes to remove relationship fields
+        self._clear_instance_attributes(model_instance)
+
+        # refresh attributes to model_instance from database
+        self._refresh_instance_with_db_data(model_instance, inserted_instance)
 
         model_instance._sa_conn = self
+
+        return model_instance
+
+    def _clear_instance_attributes(self, model_instance):
+        model_instance.__dict__.clear()
+
+    def _refresh_instance_with_db_data(self, model_instance, db_instance):
+        for field_name, value in dict(db_instance).items():
+            setattr(model_instance, field_name, value)
+
+    def refresh(self, model_instance):
+        """
+        Reload the model instance from the database to get the latest state.
+        """
+        primary_key = model_instance.__annotations__.get("id")
+        if not primary_key:
+            raise ValueError("No primary key defined on the model for refresh.")
+
+        model_instance.__dict__.clear()
+
+        # select model from db
+        select(model_instance.__class__).where(
+            model_instance.__class__.id == primary_key
+        )
+
+        # set model attributes from db
+        for field_name, value in zip(model_instance.__annotations__.keys(), row):
+            setattr(model_instance, field_name, value)
 
     def select(self, model: BaseModel):
         return self.engine.select(model)

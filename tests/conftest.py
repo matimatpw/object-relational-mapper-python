@@ -1,29 +1,43 @@
 import pytest
-from tests.utils import MY_SQL_DB_SETTINGS, POSTGRESQL_DB_SETTINGS, SQLITE_DB_SETTINGS, Hero, Person, Player, Team
+from tests.utils import (
+    MY_SQL_DB_SETTINGS,
+    POSTGRESQL_DB_SETTINGS,
+    SQLITE_DB_SETTINGS,
+    Hero,
+    Person,
+    Player,
+    Team,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
-from zprp_orm_group_1_2024z.models.Field import Field
 
-@pytest.fixture
-def session_sqlite():
-    engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    BaseModel.create_tables(engine)
-    with Session(engine) as session:
-        yield session
-    BaseModel.clear_tables(engine)
+PARAM_SQLITE = "sqlite"
+PARAM_MYSQL = "mysql"
+PARAM_POSTGRESQL = "postgresql"
 
-@pytest.fixture
-def session_postgresql():
-    engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    BaseModel.create_tables(engine)
-    with Session(engine) as session:
-        yield session
-    BaseModel.clear_tables(engine)
 
-@pytest.fixture
-def session_mysql():
-    engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+ENGINE_SETTINGS = {
+    PARAM_SQLITE: ("SQLITE", SQLITE_DB_SETTINGS),
+    PARAM_MYSQL: ("MYSQL", MY_SQL_DB_SETTINGS),
+    PARAM_POSTGRESQL: ("POSTGRESQL", POSTGRESQL_DB_SETTINGS),
+}
+
+
+@pytest.fixture(
+    params=[
+        pytest.param(PARAM_SQLITE, id="SQLite Session"),
+        pytest.param(PARAM_MYSQL, id="MySQL Session"),
+        pytest.param(PARAM_POSTGRESQL, id="PostgreSQL Session"),
+    ]
+)
+def session(request):
+    engine_type = ENGINE_SETTINGS.get(request.param)
+    if engine_type is None:
+        raise ValueError(f"Unsupported session type: {request.param}")
+
+    engine = create_engine(*engine_type)
+
     BaseModel.create_tables(engine)
     with Session(engine) as session:
         yield session
@@ -32,7 +46,7 @@ def session_mysql():
 
 @pytest.fixture
 def input_data(request):
-    session: Session = request.getfixturevalue('session')
+    session: Session = request.getfixturevalue("session")
 
     team1 = Team(field1="abc", field2="abcd")
     team2 = Team(field1="abc", field2="abcdasdsad")

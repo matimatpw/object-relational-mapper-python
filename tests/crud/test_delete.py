@@ -1,9 +1,8 @@
 import pytest
-from tests.utils import Player, Manager, Team, Manager2
+from tests.utils import Manager, Player, Team
 from zprp_orm_group_1_2024z.session.session import Session
 
-def test_delete_one_default(session_mysql: Session):
-    session = session_mysql
+def test_delete_one_default(session: Session):
     player = Player(id=1, name="Daniel", age=20)
     session.insert(player)
     result = session.select(Player)
@@ -13,8 +12,7 @@ def test_delete_one_default(session_mysql: Session):
     result = session.select(Player)
     assert len(result) == 0
 
-def test_delete_one_with_id(session_mysql: Session):
-    session = session_mysql
+def test_delete_one_with_id(session: Session):
     player = Player(name="Daniel", age=20)
     session.insert(player)
     result = session.select(Player)
@@ -24,8 +22,7 @@ def test_delete_one_with_id(session_mysql: Session):
     result = session.select(Player)
     assert len(result) == 0
 
-def test_delete_all_default(session_mysql: Session):
-    session = session_mysql
+def test_delete_all_default(session: Session):
     player1 = Player(name="Daniel", age=20)
     player2 = Player(name="Daniel", age=20)
     session.insert(player1)
@@ -37,9 +34,7 @@ def test_delete_all_default(session_mysql: Session):
     assert len(result) == 0
 
 
-def test_on_delete_cascade(session_mysql: Session):
-    session = session_mysql
-
+def test_on_delete_cascade(session: Session):
     team = Team(field1="Legia", field2="Warszawa")
 
     manager = Manager(security_number="123456789", team_id=1)

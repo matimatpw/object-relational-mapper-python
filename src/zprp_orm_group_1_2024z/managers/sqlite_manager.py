@@ -63,23 +63,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
     def insert(self, model: T) -> T:
 
-        # get relationships
-        relationships = model._relationship_fields
-
-        # check if instance has an attribute of relationship
-        for relationship_name, _ in relationships.items():
-            relation_value = getattr(model, relationship_name, None)
-            if (
-                not isinstance(relation_value, RelationshipInfo)
-                and relation_value.id is None
-            ):
-                insertion_result = self.insert(relation_value)
-
-                related_field_name = f"{relationship_name}_id"
-                related_id = dict(insertion_result).get("id")
-                setattr(model, related_field_name, related_id)
-
-        columns = ", ".join(model._fields.keys())
+        columns = ", ".join(model.db_fields().keys())
         placeholders = ", ".join(["?"] * len(dict(model)))
         sql = f"INSERT INTO {model.__tablename__} ({columns}) VALUES ({placeholders})"
 
@@ -90,18 +74,13 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         last_inserted_id = cursor.lastrowid
 
-        model.__dict__.clear()
-
         cursor.execute(
             f"SELECT * FROM {model.__class__.__tablename__} WHERE id = ?",
             (last_inserted_id,),
         )
         row = cursor.fetchone()
 
-        for field_name, value in zip(model.__annotations__.keys(), row):
-            setattr(model, field_name, value)
-
-        return row
+        return model.__class__(*row)
 
     def update(self, model: T, obj_id: int = None) -> Optional[T]:
         """Update the fields of the given object in the database."""
@@ -117,7 +96,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         data = {
             field: getattr(model, field)
-            for field in model.model_fields
+            for field in model.db_fields()
             if field != primary_key_field
         }
         set_clause = ", ".join([f"{field} = ?" for field in data.keys()])
@@ -163,7 +142,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
     def create_table(self, model: BaseModel):
         """Creates the table for the given model."""
         columns = []
-        for field, field_info in model.model_fields.items():
+        for field, field_info in model.db_fields().items():
             if not isinstance(field_info, FieldInfo):
                 continue
             field_type = field_info.annotation
