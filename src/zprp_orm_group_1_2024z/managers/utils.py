@@ -3,6 +3,7 @@ from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
+
 def get_column_decorators(manager_type: ManagerType, field_info: FieldInfo):
     if manager_type == ManagerType.SQLITE:
         return get_sqlite_column_decorators(field_info)
@@ -10,6 +11,7 @@ def get_column_decorators(manager_type: ManagerType, field_info: FieldInfo):
         return get_postgresql_column_decorators(field_info)
     if manager_type == ManagerType.MYSQL:
         return get_mysql_column_decorators(field_info)
+
 
 def get_sqlite_column_decorators(field_info: FieldInfo):
     """
@@ -30,11 +32,12 @@ def get_sqlite_column_decorators(field_info: FieldInfo):
         table_name, column_name = field_info.foreign_key.split(".")
         column_decorators += f" REFERENCES {table_name}({column_name})"
         if field_info.ondelete:
-                column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
+            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
     if field_info.unique:
         column_decorators += " UNIQUE"
 
     return column_decorators
+
 
 def get_postgresql_column_decorators(field_info: FieldInfo):
     column_decorators: str = ""
@@ -50,6 +53,7 @@ def get_postgresql_column_decorators(field_info: FieldInfo):
         column_decorators += " UNIQUE"
 
     return column_decorators
+
 
 def get_mysql_column_decorators(field_info: FieldInfo):
     column_decorators: str = ""

@@ -10,6 +10,7 @@ def test_subclass_registration():
     """
     temp_subclasses = DeclarativeMeta.subclasses
     DeclarativeMeta.subclasses = []
+
     class A(BaseModel):
         pass
 
