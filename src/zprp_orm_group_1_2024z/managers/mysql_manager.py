@@ -199,6 +199,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'database';"
             )
             tables = cursor.fetchall()
+            logging.info(f"Tables: {tables}")
             return [table_name["TABLE_NAME"] for table_name in tables]
 
     def clear_tables(self, models):

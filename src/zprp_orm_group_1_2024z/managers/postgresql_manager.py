@@ -8,6 +8,7 @@ from zprp_orm_group_1_2024z.managers.utils import (
     get_model_primary_key,
 )
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+import logging
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -165,6 +166,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                 "SELECT table_name FROM information_schema.tables WHERE table_schema='public';"
             )
             tables = cursor.fetchall()
+            logging.info(f"Tables: {tables}")
             return [table_name[0] for table_name in tables]
 
     def clear_tables(self, models):
