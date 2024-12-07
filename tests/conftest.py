@@ -3,9 +3,9 @@ from tests.utils import (
     MY_SQL_DB_SETTINGS,
     POSTGRESQL_DB_SETTINGS,
     SQLITE_DB_SETTINGS,
+    Player,
     Hero,
     Person,
-    Player,
     Team,
 )
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
