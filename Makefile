@@ -54,14 +54,14 @@ format:
 
 db:
 	# Creates the database (Make sure you have docker engine running)
-	docker compose down -v --remove-orphans
 	docker compose build && docker compose up
 
 db_d:
 	# Creates the database in detached mode
-	docker compose down -v --remove-orphans
 	docker compose build && docker compose up -d
-
+db_clear:
+	# Shutdowns the database and removes volumes
+	docker compose down -v --remove-orphans
 black:
 	# Formats the code using black
 	pdm run black src/zprp_orm_group_1_2024z
