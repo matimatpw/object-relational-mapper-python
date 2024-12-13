@@ -4,6 +4,7 @@ from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import RelationshipInfo
+from dataclasses import dataclass
 
 
 class Session:
@@ -45,6 +46,16 @@ class Session:
         and delegating actual insertion to the engine.
         """
 
+        @dataclass
+        class RelationshipData:
+            def __init__(self, data):
+                if not isinstance(data, list):
+                    data = [data]
+                self.data = data
+
+            def __iter__(self):
+                return iter(self.data)
+
         self._identy_map.append(model_instance)
         model_instance._sa_conn = self
 
@@ -54,16 +65,17 @@ class Session:
         # check if instance has an attribute of relationship
         for relationship_name, _ in relationships.items():
             relation_value = getattr(model_instance, relationship_name, None)
-            if (
-                not isinstance(relation_value, RelationshipInfo)
-                and relation_value.id is None
-            ):
-                # recursive insert
-                insertion_result = self.insert(relation_value)
 
-                related_field_name = f"{relationship_name}_id"
-                related_id = dict(insertion_result).get("id")
-                setattr(model_instance, related_field_name, related_id)
+            related_data = RelationshipData(relation_value)
+
+            __import__("ipdb").set_trace()
+            for item in related_data:
+                if not isinstance(item, RelationshipInfo) and item.id is None:
+                    insertion_result = self.insert(item)  # recursive insert
+
+                    related_field_name = f"{relationship_name}_id"
+                    related_id = dict(insertion_result).get("id")
+                    setattr(model_instance, related_field_name, related_id)
 
         inserted_instance = self.engine.insert(model_instance)
 
