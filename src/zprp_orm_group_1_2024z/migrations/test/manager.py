@@ -6,6 +6,7 @@ from typing import List
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.test.migration_log import MigrationLog
 from zprp_orm_group_1_2024z.migrations.test.sql_generator import SQLGenerator
+from zprp_orm_group_1_2024z.migrations.test.utils import getMigrationFile
 
 
 class MigrationManager:
@@ -72,19 +73,6 @@ class MigrationManager:
             down_statements.append("-- TODO: Add SQL for rolling back the schema")
 
         with open(path, "w") as f:
-            f.write(f"""
-from base_migration import BaseMigration
-
-class Migration(BaseMigration):
-    def up(self, engine):
-        sql_statements = {repr(up_statements)}
-        for statement in sql_statements:
-            engine.execute(statement)
-
-    def down(self, engine):
-        sql_statements = {repr(down_statements)}
-        for statement in sql_statements:
-            engine.execute(statement)
-""")
+            f.write(getMigrationFile(up_statements, down_statements))
 
         print(f"Generated migration: {filename}")
