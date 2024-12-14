@@ -182,20 +182,22 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
-    def exec(self, select: Select):
+    def exec(self, statement: Union[Select, str]):
         """
         Executes given SQL statement
         """
+        sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            cursor.execute(select.statement)
-            rows = cursor.fetchall()
+            cursor.execute(sql_statement)
+            if(cursor.rowcount > 0):
+                rows = cursor.fetchall()
 
-            column_names = [desc[0] for desc in cursor.description]
-            result = []
-            for row in rows:
-                row_dict = {column_names[i]: row[i] for i in range(len(row))}
-                result.append(row_dict)
-            return result
+                column_names = [desc[0] for desc in cursor.description]
+                result = []
+                for row in rows:
+                    row_dict = {column_names[i]: row[i] for i in range(len(row))}
+                    result.append(row_dict)
+                return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:

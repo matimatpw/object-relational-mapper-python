@@ -1,5 +1,5 @@
 from typing import Union
-from zprp_orm_group_1_2024z.crud.select import select
+from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
@@ -100,8 +100,8 @@ class Session:
         )
 
         # set model attributes from db
-        for field_name, value in zip(model_instance.__annotations__.keys(), row):
-            setattr(model_instance, field_name, value)
+        # for field_name, value in zip(model_instance.__annotations__.keys(), row):
+        #     setattr(model_instance, field_name, value)
 
     def select(self, model: BaseModel):
         return self.engine.select(model)
@@ -121,9 +121,9 @@ class Session:
             model = model_or_instance
         return self.engine.update(model, obj_id)
 
-    def exec(self, statement):
+    def exec(self, statement: Union[Select, str]):
         """
-        Execute given statement.
+        Execute given SQL statement.
         """
         return self.engine.exec(statement)
 

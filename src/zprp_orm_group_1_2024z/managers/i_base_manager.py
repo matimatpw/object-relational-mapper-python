@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Type, Any, Optional, TypeVar, Union
+from typing import List, Type, Optional, TypeVar, Union
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
