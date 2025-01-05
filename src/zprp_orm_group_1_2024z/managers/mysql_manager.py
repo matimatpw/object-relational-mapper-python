@@ -147,7 +147,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model: BaseModel, obj_id: Any) -> bool:
+    def delete_one(self, model: BaseModel, obj_id: Any, obj_field = None, obj_value = None) -> bool:
         """Deletes a record from the given model's table by ID."""
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
 

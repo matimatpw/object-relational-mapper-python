@@ -10,7 +10,7 @@ class SQLGenerator:
             if field_info.unique:
                 field_def += " UNIQUE"
             fields.append(field_def)
-        return f"CREATE TABLE {model.__tablename__} ({', '.join(fields)});"
+        return f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({', '.join(fields)});"
 
     @staticmethod
     def alter_table_sql(model, current_schema):

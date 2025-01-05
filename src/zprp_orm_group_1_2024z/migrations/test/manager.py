@@ -2,7 +2,9 @@ import importlib
 import os
 from typing import List
 
+from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.migrations.migration_model import MigrationLogModel
 from zprp_orm_group_1_2024z.migrations.test.migration_log import MigrationLog
 from zprp_orm_group_1_2024z.migrations.test.sql_generator import SQLGenerator
 from zprp_orm_group_1_2024z.migrations.test.utils import getMigrationFile
@@ -23,7 +25,7 @@ class MigrationManager:
 
         for migration_file in migration_files:
             if migration_file not in applied:
-                module = importlib.import_module(f"{self.migration_folder}.{migration_file[:-3]}")
+                module = importlib.import_module(f"{self.migration_folder}.{migration_file}")
                 migration = module.Migration()
                 migration.up(self.engine)
                 MigrationLog.record_migration(self.engine, migration_file)
@@ -46,10 +48,12 @@ class MigrationManager:
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]
-            module = importlib.import_module(f"{self.migration_folder}.{last_migration[:-3]}")
+            module = importlib.import_module(f"{self.migration_folder}.{last_migration}")
             migration = module.Migration()
             migration.down(self.engine)  # Call the `down` method of the migration
-            self.engine.exec(f"DELETE FROM migration_log WHERE migration_name = '{last_migration}';")
+            print(last_migration)
+            migration_model: MigrationLogModel = MigrationLogModel(migration_name=last_migration)
+            self.engine.delete_one(migration_model, obj_field="migration_name", obj_value=last_migration)
             print(f"Rolled back migration: {last_migration}")
 
         print("Rollback completed.")
@@ -57,15 +61,19 @@ class MigrationManager:
     # TODO migration - powinno pozwalac robic rozne zmiany do tabeli np.
     # dodanie kolumny, usuniecie kolumny, modyfikacja kolumny (np. zamiana ze stringa na number, nullable na not nullable itp),
     # dodanie constraintu, usuniecie constraintu i narazie chyba wystarczy
-    def generate_migration(self, name, models=None):
+    def generate_migration(self, migration_name: str, models=None):
         """
         Generate a new migration file with SQL placeholders or content.
         Args:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
+        if self.if_migration_file_with_same_name_exists(migration_name):
+            print(f"Migration {migration_name} already exists")
+            return
+
         sequential_number = str(self._get_next_migration_number()).zfill(3)
-        filename = f"{sequential_number}_{name}.py"
+        filename = f"{sequential_number}_{migration_name}.py"
         path = os.path.join(self.migration_folder, filename)
 
         os.makedirs(self.migration_folder, exist_ok=True)  # Ensure folder exists
@@ -81,6 +89,8 @@ class MigrationManager:
 
         with open(path, "w") as f:
             f.write(getMigrationFile(up_statements, down_statements))
+            f.flush()
+            os.fsync(f.fileno())
 
         print(f"Generated migration: {filename}")
 
@@ -90,7 +100,7 @@ class MigrationManager:
         if not os.path.exists(self.migration_folder):
             return []
         return sorted(
-            [f for f in os.listdir(self.migration_folder) if f.endswith('.py')]
+            [f[:-3] for f in os.listdir(self.migration_folder) if f.endswith('.py')]
         )
 
     def _get_next_migration_number(self) -> int:
@@ -99,4 +109,14 @@ class MigrationManager:
         Returns:
             int: The next migration number.
         """
-        return (len(self._load_migration_files()) + 1)
+        select_statement: Select = select(MigrationLogModel).fetch_all()
+        migrations_in_logs = self.engine.exec(select_statement)
+        migrations_in_files = self._load_migration_files()
+        return max(len(migrations_in_logs) + 1, len(migrations_in_files) + 1, 1)
+
+    def if_migration_file_with_same_name_exists(self, migration_name: str) -> bool:
+        existing_files = [self.strip_migration_filename_to_name_only(filename) for filename in self._load_migration_files()]
+        return migration_name in existing_files
+
+    def strip_migration_filename_to_name_only(self, filename: str) -> str:
+        return filename[4:-3]

@@ -76,11 +76,11 @@ def main():
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # test_relationship(sqlite_engine)
-    postgresql_engine.clear_tables([Team, Hero])
     manager = MigrationManager(postgresql_engine)
-    manager.generate_migration("create_users_table", [Team, Hero])
+    # manager.generate_migration("create_team_table", [Team])
+    # manager.generate_migration("create_heroes_table", [Hero])
     manager.apply_migrations()
-    # manager.rollback_migration()
+    manager.rollback_migration("002_create_heroes_table")
 
 if __name__ == "__main__":
     main()

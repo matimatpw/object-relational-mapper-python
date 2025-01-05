@@ -119,7 +119,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None, obj_field = None, obj_value = None) -> bool:
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance
             obj_id = model.id
@@ -130,10 +130,10 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     "Record ID must be provided when passing the model class"
                 )
 
-        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
+        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s OR {obj_field} = %s"
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, (obj_id,))
+            cursor.execute(sql, (obj_id, obj_value,))
             self.connection.commit()
             return cursor.rowcount > 0
 
