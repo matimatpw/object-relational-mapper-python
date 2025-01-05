@@ -39,7 +39,6 @@ class MigrationManager:
             migration_name (str): migration name
         """
         applied = MigrationLog.get_applied_migrations(self.engine)
-        print(applied)
         if not applied:
             print("No migrations to roll back.")
             return
@@ -109,14 +108,12 @@ class MigrationManager:
         Returns:
             int: The next migration number.
         """
-        select_statement: Select = select(MigrationLogModel).fetch_all()
-        migrations_in_logs = self.engine.exec(select_statement)
         migrations_in_files = self._load_migration_files()
-        return max(len(migrations_in_logs) + 1, len(migrations_in_files) + 1, 1)
+        return max(len(migrations_in_files) + 1, 1)
 
     def if_migration_file_with_same_name_exists(self, migration_name: str) -> bool:
         existing_files = [self.strip_migration_filename_to_name_only(filename) for filename in self._load_migration_files()]
         return migration_name in existing_files
 
     def strip_migration_filename_to_name_only(self, filename: str) -> str:
-        return filename[4:-3]
+        return filename[4:]

@@ -77,8 +77,8 @@ def main():
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # test_relationship(sqlite_engine)
     manager = MigrationManager(postgresql_engine)
-    # manager.generate_migration("create_team_table", [Team])
-    # manager.generate_migration("create_heroes_table", [Hero])
+    manager.generate_migration("create_team_table", [Team])
+    manager.generate_migration("create_heroes_table", [Hero])
     manager.apply_migrations()
     manager.rollback_migration("002_create_heroes_table")
 
