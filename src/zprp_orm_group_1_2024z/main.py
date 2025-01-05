@@ -76,6 +76,7 @@ def main():
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # test_relationship(sqlite_engine)
+    postgresql_engine.clear_tables([Team, Hero])
     manager = MigrationManager(postgresql_engine)
     manager.generate_migration("create_users_table", [Team, Hero])
     manager.apply_migrations()

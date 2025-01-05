@@ -1,4 +1,4 @@
-class Migration:
+class BaseMigration:
 
     # Other migrations that should be run before this migration.
     # Should be a list of (app, migration_name).

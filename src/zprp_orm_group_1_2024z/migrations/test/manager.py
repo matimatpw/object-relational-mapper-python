@@ -1,4 +1,3 @@
-from datetime import datetime
 import importlib
 import os
 from typing import List
@@ -15,12 +14,10 @@ class MigrationManager:
         self.migration_folder = "migrations"
         MigrationLog.initialize_log_table(engine)
 
-    def _load_migration_files(self) -> List[str]:
-        return sorted(
-            [f for f in os.listdir(self.migration_folder) if f.endswith('.py')]
-        )
-
     def apply_migrations(self):
+        """
+        Apply migration
+        """
         applied = set(MigrationLog.get_applied_migrations(self.engine))
         migration_files = self._load_migration_files()
 
@@ -32,19 +29,34 @@ class MigrationManager:
                 MigrationLog.record_migration(self.engine, migration_file)
                 print(f"Applied migration: {migration_file}")
 
-    def rollback_migration(self):
+
+    def rollback_migration(self, migration_name: str):
+        """Rollback migration
+
+        Args:
+            migration_name (str): migration name
+        """
         applied = MigrationLog.get_applied_migrations(self.engine)
+        print(applied)
         if not applied:
             print("No migrations to roll back.")
             return
 
-        last_migration = applied[-1]
-        module = importlib.import_module(f"{self.migration_folder}.{last_migration[:-3]}")
-        migration = module.Migration()
-        migration.down(self.engine)
-        self.engine.execute("DELETE FROM migration_log WHERE migration_name = %s;", (last_migration,))
-        print(f"Rolled back migration: {last_migration}")
+        migration_to_rollback_to_index: str = applied.index(migration_name)
 
+        for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
+            last_migration = applied[i]
+            module = importlib.import_module(f"{self.migration_folder}.{last_migration[:-3]}")
+            migration = module.Migration()
+            migration.down(self.engine)  # Call the `down` method of the migration
+            self.engine.exec(f"DELETE FROM migration_log WHERE migration_name = '{last_migration}';")
+            print(f"Rolled back migration: {last_migration}")
+
+        print("Rollback completed.")
+
+    # TODO migration - powinno pozwalac robic rozne zmiany do tabeli np.
+    # dodanie kolumny, usuniecie kolumny, modyfikacja kolumny (np. zamiana ze stringa na number, nullable na not nullable itp),
+    # dodanie constraintu, usuniecie constraintu i narazie chyba wystarczy
     def generate_migration(self, name, models=None):
         """
         Generate a new migration file with SQL placeholders or content.
@@ -52,8 +64,8 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{timestamp}_{name}.py"
+        sequential_number = str(self._get_next_migration_number()).zfill(3)
+        filename = f"{sequential_number}_{name}.py"
         path = os.path.join(self.migration_folder, filename)
 
         os.makedirs(self.migration_folder, exist_ok=True)  # Ensure folder exists
@@ -61,18 +73,30 @@ class MigrationManager:
         up_statements = []
         down_statements = []
 
-        if models:
-            for model in models:
-                # Generate 'up' SQL (e.g., CREATE TABLE)
-                up_statements.append(SQLGenerator.create_table_sql(model))
-                # Generate 'down' SQL (e.g., DROP TABLE)
-                down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
-        else:
-            # Placeholder for migrations without specified models
-            up_statements.append("-- TODO: Add SQL for creating/updating the schema")
-            down_statements.append("-- TODO: Add SQL for rolling back the schema")
+        for model in models:
+            # Generate 'up' SQL (e.g., CREATE TABLE)
+            up_statements.append(SQLGenerator.create_table_sql(model))
+            # Generate 'down' SQL (e.g., DROP TABLE)
+            down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
         with open(path, "w") as f:
             f.write(getMigrationFile(up_statements, down_statements))
 
         print(f"Generated migration: {filename}")
+
+
+
+    def _load_migration_files(self) -> List[str]:
+        if not os.path.exists(self.migration_folder):
+            return []
+        return sorted(
+            [f for f in os.listdir(self.migration_folder) if f.endswith('.py')]
+        )
+
+    def _get_next_migration_number(self) -> int:
+        """
+        Determines the next sequential migration number based on existing files.
+        Returns:
+            int: The next migration number.
+        """
+        return (len(self._load_migration_files()) + 1)

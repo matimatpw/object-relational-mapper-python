@@ -1,3 +1,4 @@
+from datetime import datetime
 import psycopg2
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 from zprp_orm_group_1_2024z.crud.select import Select
@@ -191,7 +192,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
             cursor.execute(sql_statement)
-            if(cursor.rowcount > 0):
+            if((isinstance(statement, Select) or sql_statement.startswith("SELECT"))):
                 rows = cursor.fetchall()
 
                 column_names = [desc[0] for desc in cursor.description]
@@ -210,6 +211,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             float: "REAL",
             bool: "BOOLEAN",
             dict: "JSON",
+            datetime: "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
         }
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
