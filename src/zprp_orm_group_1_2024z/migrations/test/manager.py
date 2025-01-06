@@ -147,7 +147,7 @@ class MigrationManager:
                 # Column doesn't exist, add it
                 print(field_properties)
                 print(f"FIELD NAME: {field_name}")
-                alter_statements.append(SQLGenerator.add_column_sql(model, field_name, field_properties)) #TODO
+                alter_statements.append(SQLGenerator.add_column_sql(model, field_name)) #TODO
             else:
                 # Check for differences and modify if necessary
                 current_field = current_schema[field_name]
