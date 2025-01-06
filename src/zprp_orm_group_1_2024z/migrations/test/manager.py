@@ -3,6 +3,7 @@ import os
 from typing import List
 import logging
 
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.migration_model import MigrationLogModel
@@ -95,6 +96,10 @@ class MigrationManager:
                 down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
             else:
                 logging.info(f"IN ELSE")
+                alter_statements = self._generate_alter_table_sql(model, current_schema)
+                if alter_statements:
+                    logging.info(f"IN ELSE - alter statements")
+                    up_statements.extend(alter_statements)
 
 
 
@@ -122,6 +127,82 @@ class MigrationManager:
         result = self.engine.exec(query)
         logging.debug(f"RESULT: {result} -------------------------------------------------")
         return {row['column_name']: row for row in result} if result else None
+
+    def _generate_alter_table_sql(self, model, current_schema: dict) -> List[str]:
+        """
+        Generate ALTER TABLE statements based on schema differences.
+        Args:
+            model: The model to compare.
+            current_schema (dict): The current schema of the table.
+        Returns:
+            List[str]: List of ALTER TABLE SQL statements.
+        """
+        alter_statements = []
+        # Compare model fields with current schema
+        model_fields = model.__fields__  # Assuming your models have __fields__ attribute
+
+        for field_name, field_properties in model_fields.items():
+            if field_name not in current_schema:
+                # Column doesn't exist, add it
+                alter_statements.append(SQLGenerator.add_column_sql(model, field_name)) #TODO
+            else:
+                # Check for differences and modify if necessary
+                current_field = current_schema[field_name]
+                print(f"CURRENT FIELD: {current_field}")
+                print(f"Model FIELD: {field_properties}")
+                if self._has_field_changed(field_properties, current_field):
+                    alter_statements.append(SQLGenerator.modify_column_sql(model, field_name)) # TODO
+
+        for field_name in current_schema:
+            if field_name not in model_fields:
+                # Column exists in DB but not in model, drop it
+                alter_statements.append(f"ALTER TABLE {model.__tablename__} DROP COLUMN {field_name};")
+
+        return alter_statements
+
+    def _has_field_changed(self, model_field, current_field) -> bool:
+        """
+        Compare model field properties with current schema field properties.
+        Args:
+            model_field (dict): Field properties from the model.
+            current_field (dict): Field properties from the current schema.
+        Returns:
+            bool: True if the field has changed, False otherwise.
+        """
+        # Implement detailed comparison logic based on field properties
+        return self.fields_are_different(model_field, current_field)
+
+    def fields_are_different(self, model_field: FieldInfo, current_field: dict) -> bool:
+        """
+        Compare the FieldInfo with the current field schema from the database.
+
+        Args:
+            model_field: An instance of FieldInfo representing the model's field.
+            current_field: A dictionary containing the field schema from the database.
+
+        Returns:
+            True if there are differences, False otherwise.
+        """
+        # Map the relevant FieldInfo attributes to the schema attributes
+        model_type = model_field.annotation.__name__.lower()
+        is_nullable = 'YES' if model_field.default is None else 'NO'
+        max_length = getattr(model_field, 'max_length', None)  # Assuming you have a max_length attribute
+
+        # Convert data types if necessary (e.g., 'character varying' -> 'str')
+        db_type_mapping = {
+            'character varying': 'str',
+            'integer': 'int',
+            'boolean': 'bool',
+            # Add more mappings as needed
+        }
+        db_type = db_type_mapping.get(current_field['data_type'], current_field['data_type'])
+
+        return (
+            model_type != db_type or
+            is_nullable != current_field['is_nullable'] or
+            max_length != current_field.get('character_maximum_length')
+        )
+
 
 
     def _load_migration_files(self) -> List[str]:

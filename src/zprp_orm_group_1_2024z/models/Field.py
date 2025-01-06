@@ -7,6 +7,9 @@ from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
 
+    def __str__(self):
+        return super().__str__()
+
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
         primary_key = kwargs.pop("primary_key", False)
         foreign_key = kwargs.pop("foreign_key", None)
