@@ -1,3 +1,6 @@
+#TODO This is SQLGENERATOR FOR POSTGRES DATABASE ONLY
+
+
 class SQLGenerator:
     @staticmethod
     def create_table_sql(model):
@@ -23,6 +26,20 @@ class SQLGenerator:
                     f"ALTER TABLE {model.__tablename__} ADD COLUMN {field_name} {SQLGenerator.field_type(field_info)};"
                 )
         return changes
+
+    @staticmethod
+    def add_column_sql(model, field_name):
+        """Generate an ADD COLUMN SQL statement for a new field."""
+        field_info = model.db_fields()[field_name]
+        return f"ALTER TABLE {model.__tablename__} ADD COLUMN {field_name} {SQLGenerator.field_type(field_info)};"
+
+    @staticmethod
+    def modify_column_sql(model, field_name):
+        """Generate a MODIFY COLUMN SQL statement for an existing field."""
+        field_info = model.db_fields()[field_name]
+        return f"ALTER TABLE {model.__tablename__} ALTER COLUMN {field_name} TYPE {SQLGenerator.field_type(field_info)};"
+
+
 
     @staticmethod
     def field_type(field_info):
