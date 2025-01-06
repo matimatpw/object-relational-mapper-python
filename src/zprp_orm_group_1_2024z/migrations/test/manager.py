@@ -1,6 +1,7 @@
 import importlib
 import os
 from typing import List
+from typing import get_origin, get_args, Union
 import logging
 
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
@@ -100,7 +101,7 @@ class MigrationManager:
                 if alter_statements:
                     logging.info(f"IN ELSE - alter statements")
                     up_statements.extend(alter_statements)
-
+                    down_statements.extend(self._generate_revert_alter_table_sql(model, current_schema))
 
 
         with open(path, "w") as f:
@@ -141,10 +142,12 @@ class MigrationManager:
         # Compare model fields with current schema
         model_fields = model.__fields__  # Assuming your models have __fields__ attribute
 
-        for field_name, field_properties in model_fields.items():
+        for field_name, field_properties in model.db_fields().items():
             if field_name not in current_schema:
                 # Column doesn't exist, add it
-                alter_statements.append(SQLGenerator.add_column_sql(model, field_name)) #TODO
+                print(field_properties)
+                print(f"FIELD NAME: {field_name}")
+                alter_statements.append(SQLGenerator.add_column_sql(model, field_name, field_properties)) #TODO
             else:
                 # Check for differences and modify if necessary
                 current_field = current_schema[field_name]
@@ -184,7 +187,7 @@ class MigrationManager:
             True if there are differences, False otherwise.
         """
         # Map the relevant FieldInfo attributes to the schema attributes
-        model_type = model_field.annotation.__name__.lower()
+        model_type = self.__get_field_type_name(model_field)
         is_nullable = 'YES' if model_field.default is None else 'NO'
         max_length = getattr(model_field, 'max_length', None)  # Assuming you have a max_length attribute
 
@@ -202,6 +205,20 @@ class MigrationManager:
             is_nullable != current_field['is_nullable'] or
             max_length != current_field.get('character_maximum_length')
         )
+
+    def _generate_revert_alter_table_sql(self, model, current_schema: dict) -> List[str]:
+        """
+        Generate SQL statements to revert ALTER TABLE changes.
+        Args:
+            model: The model to compare.
+            current_schema (dict): The current schema of the table.
+        Returns:
+            List[str]: List of SQL statements to revert changes.
+        """
+        revert_statements = []
+        # Implement logic to generate revert SQL for each change made
+        # This might include dropping new columns, reverting modified columns, etc.
+        return revert_statements
 
 
 
@@ -227,3 +244,21 @@ class MigrationManager:
 
     def strip_migration_filename_to_name_only(self, filename: str) -> str:
         return filename[4:]
+
+
+    def __get_field_type_name(self,model_field):
+        annotation = model_field.annotation
+        origin = get_origin(annotation)
+
+        if origin is Union:
+            # Handling typing.Union
+            annotation = get_args(annotation)[0]
+        elif isinstance(annotation, type):
+            # Handle standard types like str, int, etc.
+            return annotation.__name__.lower()
+        elif hasattr(annotation, '__name__'):
+            # Handle special cases with a __name__ attribute
+            return annotation.__name__.lower()
+        else:
+            # If it doesn't have a __name__, return a generic description
+            return str(annotation).lower()

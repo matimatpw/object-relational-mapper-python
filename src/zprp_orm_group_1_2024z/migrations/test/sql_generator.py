@@ -19,18 +19,13 @@ class SQLGenerator:
     def alter_table_sql(model, current_schema):
         """Generate ALTER TABLE statements to align the database with the model."""
         # Compare current schema with model
-        changes = []
-        for field_name, field_info in model.db_fields().items():
-            if field_name not in current_schema:
-                changes.append(
-                    f"ALTER TABLE {model.__tablename__} ADD COLUMN {field_name} {SQLGenerator.field_type(field_info)};"
-                )
-        return changes
+
 
     @staticmethod
-    def add_column_sql(model, field_name):
+    def  add_column_sql(model, field_name, field_properties):
         """Generate an ADD COLUMN SQL statement for a new field."""
-        field_info = model.db_fields()[field_name]
+
+        field_info = field_properties[field_name]
         return f"ALTER TABLE {model.__tablename__} ADD COLUMN {field_name} {SQLGenerator.field_type(field_info)};"
 
     @staticmethod

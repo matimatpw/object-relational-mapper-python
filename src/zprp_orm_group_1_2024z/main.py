@@ -80,7 +80,7 @@ def main():
     manager.generate_migration("create_team_table", [Team])
     manager.generate_migration("create_heroes_table", [Hero])
     manager.apply_migrations()
-    manager.rollback_migration("002_create_heroes_table")
+    # manager.rollback_migration("002_create_heroes_table")
 
 if __name__ == "__main__":
     main()
