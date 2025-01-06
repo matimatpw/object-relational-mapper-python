@@ -70,9 +70,9 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
-        # if self.if_migration_file_with_same_name_exists(migration_name):
-        #     print(f"Migration {migration_name} already exists")
-        #     return
+        if self.if_migration_file_with_same_name_exists(migration_name):
+            print(f"Migration {migration_name} already exists")
+            return
 
         sequential_number = str(self._get_next_migration_number()).zfill(3)
         filename = f"{sequential_number}_{migration_name}.py"
@@ -163,19 +163,8 @@ class MigrationManager:
 
         return alter_statements
 
-    def _has_field_changed(self, model_field, current_field) -> bool:
-        """
-        Compare model field properties with current schema field properties.
-        Args:
-            model_field (dict): Field properties from the model.
-            current_field (dict): Field properties from the current schema.
-        Returns:
-            bool: True if the field has changed, False otherwise.
-        """
-        # Implement detailed comparison logic based on field properties
-        return self.fields_are_different(model_field, current_field)
 
-    def fields_are_different(self, model_field: FieldInfo, current_field: dict) -> bool:
+    def _has_field_changed(self, model_field: FieldInfo, current_field: dict) -> bool: #TODO change logic of comparison now it's "shady"
         """
         Compare the FieldInfo with the current field schema from the database.
 
@@ -189,7 +178,7 @@ class MigrationManager:
         # Map the relevant FieldInfo attributes to the schema attributes
         model_type = self.__get_field_type_name(model_field)
         is_nullable = 'YES' if model_field.default is None else 'NO'
-        max_length = getattr(model_field, 'max_length', None)  # Assuming you have a max_length attribute
+        max_length = getattr(model_field, 'max_length', None)
 
         # Convert data types if necessary (e.g., 'character varying' -> 'str')
         db_type_mapping = {
@@ -201,9 +190,7 @@ class MigrationManager:
         db_type = db_type_mapping.get(current_field['data_type'], current_field['data_type'])
 
         return (
-            model_type != db_type or
-            is_nullable != current_field['is_nullable'] or
-            max_length != current_field.get('character_maximum_length')
+            model_type != db_type
         )
 
     def _generate_revert_alter_table_sql(self, model, current_schema: dict) -> List[str]:
@@ -216,7 +203,7 @@ class MigrationManager:
             List[str]: List of SQL statements to revert changes.
         """
         revert_statements = []
-        # Implement logic to generate revert SQL for each change made
+        #TODO Implement logic to generate revert SQL for each change made
         # This might include dropping new columns, reverting modified columns, etc.
         return revert_statements
 
@@ -262,3 +249,10 @@ class MigrationManager:
         else:
             # If it doesn't have a __name__, return a generic description
             return str(annotation).lower()
+
+
+
+#TODO - pytania:
+# czy po dodaniu nowego pola do modelu
+# w plikach migracyjnych powinnismy miec w sql_statements tylko dodatkowo ADD NOWE_POLE czy
+# rowniez pozostale sql_statementy ALTER TABLE ALTER COLUMN id TYPE...    ???
