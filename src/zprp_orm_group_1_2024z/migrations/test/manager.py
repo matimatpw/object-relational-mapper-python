@@ -1,6 +1,7 @@
 import importlib
 import os
 from typing import List
+import logging
 
 from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
@@ -67,9 +68,9 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
-        if self.if_migration_file_with_same_name_exists(migration_name):
-            print(f"Migration {migration_name} already exists")
-            return
+        # if self.if_migration_file_with_same_name_exists(migration_name):
+        #     print(f"Migration {migration_name} already exists")
+        #     return
 
         sequential_number = str(self._get_next_migration_number()).zfill(3)
         filename = f"{sequential_number}_{migration_name}.py"
@@ -81,10 +82,21 @@ class MigrationManager:
         down_statements = []
 
         for model in models:
-            # Generate 'up' SQL (e.g., CREATE TABLE)
-            up_statements.append(SQLGenerator.create_table_sql(model))
-            # Generate 'down' SQL (e.g., DROP TABLE)
-            down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
+            table_name = model.__tablename__
+            current_schema = self._get_current_table_schema(table_name)
+            logging.info(f"Current schema for {table_name}: {current_schema}")
+
+
+
+            if not current_schema:
+                # Generate 'up' SQL (e.g., CREATE TABLE)
+                up_statements.append(SQLGenerator.create_table_sql(model))
+                # Generate 'down' SQL (e.g., DROP TABLE)
+                down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
+            else:
+                logging.info(f"IN ELSE")
+
+
 
         with open(path, "w") as f:
             f.write(getMigrationFile(up_statements, down_statements))
@@ -93,6 +105,23 @@ class MigrationManager:
 
         print(f"Generated migration: {filename}")
 
+
+    def _get_current_table_schema(self, table_name: str) -> dict:
+        """
+        Retrieve the current schema of the table from the database.
+        Args:
+            table_name (str): The name of the table.
+        Returns:
+            dict: The current schema of the table.
+        """
+        query = f"""
+        SELECT column_name, data_type, is_nullable, character_maximum_length
+        FROM information_schema.columns
+        WHERE table_name = '{table_name.lower()}';
+        """
+        result = self.engine.exec(query)
+        logging.debug(f"RESULT: {result} -------------------------------------------------")
+        return {row['column_name']: row for row in result} if result else None
 
 
     def _load_migration_files(self) -> List[str]:
