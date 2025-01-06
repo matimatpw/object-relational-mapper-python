@@ -91,15 +91,16 @@ class MigrationManager:
 
 
             if not current_schema:
+                logging.info(f"No Schema in DB - Creating table {table_name}")
                 # Generate 'up' SQL (e.g., CREATE TABLE)
                 up_statements.append(SQLGenerator.create_table_sql(model))
                 # Generate 'down' SQL (e.g., DROP TABLE)
                 down_statements.append(f"DROP TABLE IF EXISTS {model.__tablename__};")
             else:
-                logging.info(f"IN ELSE")
+                logging.info(f"ALTER: Schema in DB - Altering table {table_name}")
                 alter_statements = self._generate_alter_table_sql(model, current_schema)
                 if alter_statements:
-                    logging.info(f"IN ELSE - alter statements")
+                    logging.info(f"ALTER: sql_statements: {alter_statements}")
                     up_statements.extend(alter_statements)
                     down_statements.extend(self._generate_revert_alter_table_sql(model, current_schema))
 
@@ -126,7 +127,6 @@ class MigrationManager:
         WHERE table_name = '{table_name.lower()}';
         """
         result = self.engine.exec(query)
-        logging.debug(f"RESULT: {result} -------------------------------------------------")
         return {row['column_name']: row for row in result} if result else None
 
     def _generate_alter_table_sql(self, model, current_schema: dict) -> List[str]:
@@ -145,20 +145,20 @@ class MigrationManager:
         for field_name, field_properties in model.db_fields().items():
             if field_name not in current_schema:
                 # Column doesn't exist, add it
-                print(field_properties)
-                print(f"FIELD NAME: {field_name}")
+                logging.info(f"ALTER - column not in schema - Adding column {field_name} to {model.__tablename__}")
                 alter_statements.append(SQLGenerator.add_column_sql(model, field_name)) #TODO
             else:
                 # Check for differences and modify if necessary
+                logging.info(f"ALTER - Column in schema - Modifying column {field_name} in {model.__tablename__}")
                 current_field = current_schema[field_name]
-                print(f"CURRENT FIELD: {current_field}")
-                print(f"Model FIELD: {field_properties}")
                 if self._has_field_changed(field_properties, current_field):
+                    logging.info(f"ALTER - Column in schema + CHANGED - Modifying column {field_name} in {model.__tablename__}")
                     alter_statements.append(SQLGenerator.modify_column_sql(model, field_name)) # TODO
 
         for field_name in current_schema:
             if field_name not in model_fields:
                 # Column exists in DB but not in model, drop it
+                logging.info(f"ALTER - Column Deleted - Dropping column {field_name} from {model.__tablename__}")
                 alter_statements.append(f"ALTER TABLE {model.__tablename__} DROP COLUMN {field_name};")
 
         return alter_statements
