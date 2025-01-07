@@ -39,7 +39,7 @@ class Team(BaseModel):
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
     field2: int = Field(unique=True)
-    # field4_added: int = Field(unique=True)
+    field4_added: int = Field(unique=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -49,9 +49,8 @@ class Hero(BaseModel):
 
     id: int = Field(primary_key=True)
     f1: int = Field(default=0)
-    f2: int = Field(default=0)
+    f2: str = Field(default=0)
     f4_altered: int = Field(default=0)
-    xd_added: str = Field(default=0)
 
     team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
     team: Team = Relationship(back_populates="heroes", related_model=Team)
@@ -80,8 +79,8 @@ def main():
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
     # test_relationship(sqlite_engine)
     manager = MigrationManager(postgresql_engine)
-    manager.generate_migration("x", [Team])
-    manager.generate_migration("x", [Hero])
+    manager.generate_migration("teams", [Team])
+    manager.generate_migration("heroes", [Hero])
     manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
