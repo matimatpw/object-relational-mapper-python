@@ -22,7 +22,7 @@ class SQLGenerator:
 
 
     @staticmethod
-    def  add_column_sql(model, field_name):
+    def add_column_sql(model, field_name):
         """Generate an ADD COLUMN SQL statement for a new field."""
 
         field_info = model.db_fields()[field_name]
