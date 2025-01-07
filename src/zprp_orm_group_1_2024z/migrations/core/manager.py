@@ -71,9 +71,9 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
-        # if self.if_migration_file_with_same_name_exists(migration_name):
-        #     print(f"Migration {migration_name} already exists")
-        #     return
+        if self.if_migration_file_with_same_name_exists(migration_name):
+            print(f"Migration {migration_name} already exists")
+            return
 
         sequential_number = str(self._get_next_migration_number()).zfill(3)
         filename = f"{sequential_number}_{migration_name}.py"

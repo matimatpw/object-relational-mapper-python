@@ -37,9 +37,16 @@ MY_SQL_DB_SETTINGS = {
 class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
+    field1: int = Field(default=12)
     field2: int = Field(unique=True)
-    field4_added: int = Field(unique=True)
+
+    heroes: list["Hero"] = Relationship(back_populates="teams")
+
+class Team2(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: str = Field(default="test")
+    field_added: int = Field(unique=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -81,6 +88,8 @@ def main():
     manager = MigrationManager(postgresql_engine)
     manager.generate_migration("teams", [Team])
     manager.generate_migration("heroes", [Hero])
+    manager.apply_migrations()
+    manager.generate_migration("teams2", [Team2])
     manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")

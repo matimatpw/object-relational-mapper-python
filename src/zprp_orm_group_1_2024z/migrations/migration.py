@@ -22,7 +22,7 @@ class BaseMigration:
             operation.state_forwards(self.app_label, new_state)
         return new_state
 
-    def apply(self, project_state, schema_editor, collect_sql=False):
+    def up(self, project_state, schema_editor, collect_sql=False):
         """
         Take a project_state representing all migrations prior to this one
         and a schema_editor for a live database and apply the migration
@@ -67,7 +67,7 @@ class BaseMigration:
                 schema_editor.collected_sql.append("-- (no-op)")
         return project_state
 
-    def unapply(self, project_state, schema_editor, collect_sql=False):
+    def down(self, project_state, schema_editor, collect_sql=False):
         """
         Take a project_state representing all migrations prior to this one
         and a schema_editor for a live database and apply the migration
