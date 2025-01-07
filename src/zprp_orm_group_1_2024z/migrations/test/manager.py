@@ -3,6 +3,7 @@ import os
 from typing import List
 from typing import get_origin, get_args, Union
 import logging
+import re
 
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.crud.select import Select, select
@@ -70,9 +71,9 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
-        if self.if_migration_file_with_same_name_exists(migration_name):
-            print(f"Migration {migration_name} already exists")
-            return
+        # if self.if_migration_file_with_same_name_exists(migration_name):
+        #     print(f"Migration {migration_name} already exists")
+        #     return
 
         sequential_number = str(self._get_next_migration_number()).zfill(3)
         filename = f"{sequential_number}_{migration_name}.py"
@@ -177,18 +178,24 @@ class MigrationManager:
         """
         # Map the relevant FieldInfo attributes to the schema attributes
         model_type = self.__get_field_type_name(model_field)
-        is_nullable = 'YES' if model_field.default is None else 'NO'
-        max_length = getattr(model_field, 'max_length', None)
+
+        #TODO fix in future - Nowe we strip NONE so that types match
+        model_type = strip_optional(model_type)
+        print("MODEL TYPE ",model_type)
+
 
         # Convert data types if necessary (e.g., 'character varying' -> 'str')
         db_type_mapping = {
             'character varying': 'str',
             'integer': 'int',
             'boolean': 'bool',
-            # Add more mappings as needed
+            'text': 'str',
         }
-        db_type = db_type_mapping.get(current_field['data_type'], current_field['data_type'])
-
+        db_type = db_type_mapping.get(current_field['data_type'])
+        print(model_field)
+        print(model_type != db_type)
+        print(model_type)
+        print(db_type)
         return (
             model_type != db_type
         )
@@ -235,6 +242,7 @@ class MigrationManager:
 
     def __get_field_type_name(self,model_field):
         annotation = model_field.annotation
+        print("ANNOTATION  ",annotation)
         origin = get_origin(annotation)
 
         if origin is Union:
@@ -250,7 +258,11 @@ class MigrationManager:
             # If it doesn't have a __name__, return a generic description
             return str(annotation).lower()
 
-
+def strip_optional(model_type: str) -> str:
+    """Strips ' | None' from a type to return the base type."""
+    # Regular expression to remove the optional part (i.e., ' | None')
+    stripped_type = re.sub(r" \| none", "", model_type)
+    return stripped_type
 
 #TODO - pytania:
 # czy po dodaniu nowego pola do modelu

@@ -1,6 +1,6 @@
 #TODO This is SQLGENERATOR FOR POSTGRES DATABASE ONLY
 
-
+from typing import Type, get_origin
 class SQLGenerator:
     @staticmethod
     def create_table_sql(model):
@@ -40,4 +40,18 @@ class SQLGenerator:
     def field_type(field_info):
         """Map field info to SQL type."""
         # Simplified mapping. Expand as necessary.
-        return "VARCHAR(255)" if field_info.default is None else "TEXT"
+        return get_sql_type(field_info.annotation)
+
+
+def get_sql_type(python_type: Type) -> str:
+    """Converts a Python type to an SQL type."""
+    mapping = {
+        int: "INTEGER",
+        str: "TEXT",
+        float: "REAL",
+        bool: "BOOLEAN",
+        dict: "JSON",
+    }
+    if get_origin(python_type):
+        return mapping.get(python_type.__args__[0], "TEXT")
+    return mapping.get(python_type, "TEXT")
