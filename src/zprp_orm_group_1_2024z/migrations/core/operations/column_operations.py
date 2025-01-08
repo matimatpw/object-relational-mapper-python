@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import enum
-from functools import total_ordering
 from typing import Any
+from typing import TypeVar, Generic
+
 
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
@@ -16,8 +17,12 @@ class OperationType(enum.Enum):
     DELETE = enum.auto()
 
 
+# Define a type variable
+T = TypeVar("T")
+
+
 @dataclass(unsafe_hash=True)
-class BaseColumn[T]:
+class BaseColumn(Generic[T]):
     name: str
     data_type: T
     # TODO: temporary list[Any], should be list[Constraint]

@@ -1,3 +1,7 @@
+from abc import ABC
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
+    BaseColumnTranslator,
+)
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
     AddColumnOperation,
     ColumnOperation,
@@ -6,7 +10,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
 )
 
 
-class Sqlite3ColumnTranslator:
+class Sqlite3ColumnTranslator(BaseColumnTranslator):
 
     translation_map = {
         OperationType.CREATE: lambda operation: Sqlite3ColumnTranslator.translate_add_column_operation(
@@ -17,6 +21,7 @@ class Sqlite3ColumnTranslator:
         ),
     }
 
+    # TODO: i guess i dont need to make this method again, BaseColumnTranslator implements it
     @staticmethod
     def translate_column_operation(operation: ColumnOperation) -> str:
         # Check if the operation type exists in the translation map
@@ -27,7 +32,6 @@ class Sqlite3ColumnTranslator:
         if not translator_function:
             raise ValueError(f"Unsupported operation type: {operation.operation_type}")
 
-        # Get the method by name and call it
         return translator_function(operation)
 
     @staticmethod
