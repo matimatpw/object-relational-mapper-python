@@ -3,37 +3,38 @@ from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseConstraintsTranslator,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
+    CheckConstraint,
     Constraint,
     ConstraintType,
     ForeignKeyConstraint,
 )
+from typing import cast
 
 
 class Sqlite3ConstraintsTranslator(BaseConstraintsTranslator):
     translation_map = {
-        ConstraintType.PRIMARY_KEY: lambda: "PRIMARY KEY",
-        ConstraintType.UNIQUE: lambda: "UNIQUE",
-        ConstraintType.NOT_NULL: lambda: "NOT NULL",
+        ConstraintType.PRIMARY_KEY: lambda _: "PRIMARY KEY",
+        ConstraintType.UNIQUE: lambda _: "UNIQUE",
+        ConstraintType.NOT_NULL: lambda _: "NOT NULL",
+        ConstraintType.FOREIGN_KEY: lambda constraint: Sqlite3ConstraintsTranslator.translate_foreign_key_constraint(
+            constraint
+        ),
+        ConstraintType.CHECK: lambda constraint: Sqlite3ConstraintsTranslator.translate_check_constraint(
+            constraint
+        ),
     }
 
     @staticmethod
-    def convert_constraint_to_SQL(constraint: Constraint) -> str:
-        """Convert a given constraint to a SQLite3 SQL string"""
-        if constraint.constraint_type == ConstraintType.PRIMARY_KEY:
-            return "PRIMARY KEY"
-        elif constraint.constraint_type == ConstraintType.UNIQUE:
-            return "UNIQUE"
-        elif constraint.constraint_type == ConstraintType.FOREIGN_KEY:
-            constraint = cast(ForeignKeyConstraint, constraint)
-            return (
-                f"FOREIGN KEY ({', '.join(constraint.column_mapping.keys())}) REFERENCES"
-                f" {constraint.referenced_table} ({', '.join(constraint.column_mapping.values())})"
-            )
-        elif constraint.constraint_type == ConstraintType.CHECK:
-            return f"CHECK ({cast(CheckConstraint, constraint).condition})"
-        elif constraint.constraint_type == ConstraintType.NOT_NULL:
-            return "NOT NULL"
-        else:
-            raise UnsupportedConstraintError(
-                f"Constraints of type {constraint.constraint_type} are not supported by SQLite3"
-            )
+    def translate_foreign_key_constraint(constraint: Constraint) -> str:
+        # it should be ensured that this constraint is of type ForeignKeyConstraint
+        constraint = cast(ForeignKeyConstraint, constraint)
+        return (
+            f"FOREIGN KEY ({', '.join(constraint.column_mapping.keys())}) REFERENCES"
+            f" {constraint.referenced_table} ({', '.join(constraint.column_mapping.values())})"
+        )
+
+    @staticmethod
+    def translate_check_constraint(constraint: Constraint) -> str:
+        # it should be ensured that this constraint is of type CheckConstraint
+        constraint = cast(CheckConstraint, constraint)
+        return f"CHECK ({constraint.condition})"
