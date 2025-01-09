@@ -5,10 +5,10 @@ from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.managers.utils import (
+    convert_database_schema_to_field_info,
     get_column_decorators,
     get_model_primary_key,
 )
-from zprp_orm_group_1_2024z.migrations.core.schema_introspector.database_schema import ColumnSchema
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 import logging
 
@@ -175,19 +175,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
     def get_tables_schemas(self):
         with self.connection.cursor() as cursor:
-            tables_names = self.get_tables()
-
-            tables_schemas = {}
-            query_sch = """
+            tables_schemas_converted = {}
+            get_schema_query = """
                 SELECT
-                    cols.table_schema,
                     cols.table_name,
                     cols.column_name,
                     cols.data_type,
                     cols.is_nullable,
-                    cols.character_maximum_length,
-                    cols.numeric_precision,
-                    cols.numeric_scale,
                     tc.constraint_type AS key_type
                 FROM
                     information_schema.columns cols
@@ -203,27 +197,21 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     AND kcu.constraint_name = tc.constraint_name
                 WHERE
                     cols.table_schema NOT IN ('pg_catalog', 'information_schema')
+                    AND cols.table_name != 'migration_log'
                 ORDER BY
-                    cols.table_schema, cols.table_name, cols.ordinal_position;
+                    cols.table_name;
             """
-            cursor.execute(query_sch)
-            print(cursor.fetchall())
-            # for table_name in tables_names:
-            #     query = f"""
-            #         SELECT column_name, data_type, is_nullable, character_maximum_length
-            #         FROM information_schema.columns
-            #         WHERE table_name = '{table_name}';
-            #     """
-            #     cursor.execute(query)
-            #     table_schema = cursor.fetchall()
-            #     column_schemas = {}
-            #     for column_schema in table_schema:
-            #         column_name, data_type, nullable, _ = column_schema
-            #         column_schemas[column_name] = ColumnSchema(column_name, data_type, nullable)
-            #     tables_schemas[table_name] = column_schemas
+            cursor.execute(get_schema_query)
+            columns_schemas = cursor.fetchall()
+            for column_schema in columns_schemas:
+                table_name, column_name, _, _, _ = column_schema
+                custom_column_schema: FieldInfo = convert_database_schema_to_field_info(self, column_schema)
+                if table_name not in tables_schemas_converted:
+                    tables_schemas_converted[table_name] = {column_name: custom_column_schema}
+                else:
+                    tables_schemas_converted[table_name][column_name] = custom_column_schema
 
-            # logging.info(f"Tables: {tables_schemas}")
-            # return tables_schemas
+            return tables_schemas_converted
 
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:
@@ -271,3 +259,15 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")
+
+    def get_python_type(self, sql_type: str) -> Type:
+        """Converts sql type to Python type"""
+        mapping = {
+            "INTEGER": int,
+            "TEXT": str,
+            "REAL": float,
+            "BOOLEAN": bool,
+            "JSON": dict,
+            "TIMESTAMP DEFAULT CURRENT_TIMESTAMP": datetime
+        }
+        return mapping.get(sql_type)

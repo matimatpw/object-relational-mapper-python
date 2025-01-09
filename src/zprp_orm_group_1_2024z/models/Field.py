@@ -16,6 +16,7 @@ class FieldInfo(PydanticFieldInfo):
         ondelete = kwargs.pop("ondelete", None)
         unique = kwargs.pop("unique", False)
         nullable = kwargs.pop("nullable", True)
+        field_name = kwargs.pop("field_name", None)
 
         if ondelete is not None:
             if foreign_key is None:
@@ -23,14 +24,14 @@ class FieldInfo(PydanticFieldInfo):
 
         super().__init__(default=default, **kwargs)
         self.model = None
-        self.field_name = None
+        self.field_name = field_name
         self.field_alias = None
         self.order = "ASC"
         self.primary_key = primary_key
         self.foreign_key = foreign_key
         self.ondelete = ondelete
         self.unique = unique
-        self.nullable = nullable
+        self.nullable = nullable if not primary_key else False
 
     def __eq__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "=", other)
@@ -134,7 +135,7 @@ def Field(
     foreign_key: Any = None,
     unique: Union[bool, None] = None,
     ondelete: Union[str, None] = None,
-    nullable: Union[bool, None] = None,
+    nullable: Union[bool, None] = True,
 ) -> Any:
     field_info = FieldInfo(
         default,

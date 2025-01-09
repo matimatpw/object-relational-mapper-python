@@ -12,6 +12,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
     Constraint,
     ConstraintType,
 )
+from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
 
 
 class UnsupportedConstraintError(TypeError):
@@ -28,7 +29,7 @@ class Translator(ABC):
     ConstraintTranslator: Type["BaseConstraintsTranslator"]
 
     @classmethod
-    def translate_operation_to_SQL(cls, operation: ColumnOperation) -> str:
+    def translate_operation_to_SQL(cls, operation: Operation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
         return cls.ColumnTranslator.translate(operation)
 

@@ -4,6 +4,8 @@ import enum
 from typing import Any
 from functools import total_ordering
 
+from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
+
 
 class ConstraintType(enum.Enum):
     NOT_NULL = "NOT NULL"
@@ -15,11 +17,10 @@ class ConstraintType(enum.Enum):
 
 
 @dataclass(frozen=True)
-class Constraint(ABC):
+class Constraint(Operation):
     """Base class for all constraints"""
 
     constraint_type: ConstraintType = field(init=False)
-    table_name: str
 
     def __repr__(self):
         return f"{self.__class__.__name__}('{self.constraint_type.value}', '{self.table_name}')"

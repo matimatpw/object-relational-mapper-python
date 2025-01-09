@@ -10,79 +10,66 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
     Constraint,
     ForeignKeyConstraint,
 )
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-
-
-class UnableToReverseError(TypeError):
-    """Error thrown after an attempt to reverse an irreversible database operation"""
+from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class OperationType(enum.Enum):
-    CREATE = enum.auto()
-    DELETE = enum.auto()
-
-
-# Define a type variable
-T = TypeVar("T")
-
-
-@dataclass(unsafe_hash=True)
-class BaseColumn(Generic[T]):
-    name: str
-    data_type: T
-    column_constraints: list[Constraint] = field(default_factory=list, hash=False)
+    CREATE = "CREATE"
+    DELETE = "DELETE"
+    ALTER = "ALTER"
 
 
 @dataclass(frozen=True)
-class ColumnOperation(ABC):
+class ColumnOperation(Operation):
     """Base class for all column operations"""
 
-    is_reversible: bool = field(init=False)
-    operation_type: OperationType = field(init=False)
-    table: BaseModel
-    column: BaseColumn[Any]
+    column_name: str
 
     def get_related_foreign_keys(self):
         """Returns the foreign keys that are related to the column operation."""
         return [c for c in self.table.__class__.relationship_fields()]
 
-    @abstractmethod
-    def reverse_operation(self) -> "ColumnOperation":
-        """Generates a table operation that reverses if possible else, throws an exception"""
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__name__}(table={self.table}, is_reversible={self.is_reversible})"
+    def stringify_to_migration(self) -> str:
+        pass
 
 
 @dataclass(frozen=True)
 class AddColumnOperation(ColumnOperation):
     """Class for adding a column"""
 
-    is_reversible: bool = field(init=False, default=True)
-    operation_type: OperationType = field(init=False, default=OperationType.CREATE)
+    field_info: FieldInfo
 
-    # constraints in column
-    related_foreign_key: Optional[ForeignKeyConstraint] = field(default=None)
-    related_check: Optional[CheckConstraint] = field(default=None)
+    def stringify_to_migration(self):
+        field_info = self.field_info
+        annotation_string: str = f"annotation={field_info.annotation.__name__}" if field_info.annotation else None
+        nullable_string: str = f"nullable={field_info.nullable}" if field_info.nullable else None
+        primary_key_string: str = f"primary_key={field_info.primary_key}" if field_info.primary_key else None
 
-    def reverse_operation(self):
-        return DeleteColumnOperation(table=self.table, column=self.column)
-
-    def __repr__(self) -> str:
-        return super().__repr__()
-
+        combined_field_info_string = ", ".join(s for s in [annotation_string, nullable_string, primary_key_string] if s is not None)
+        return f"""AddColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
+    field_info=FieldInfo({combined_field_info_string}))"""
 
 @dataclass(frozen=True)
 class DeleteColumnOperation(ColumnOperation):
     """Class for deleting a column"""
 
-    is_reversible: bool = field(init=False, default=False)
-    operation_type: OperationType = field(init=False, default=OperationType.DELETE)
+    def stringify_to_migration(self):
+        return f"""DeleteColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}")"""
 
-    def reverse_operation(self) -> ColumnOperation:
-        raise UnableToReverseError(
-            f"Reversing a {self.__class__.__name__} is not supported."
-        )
 
-    def __repr__(self) -> str:
-        return super().__repr__()
+@dataclass(frozen=True)
+class AlterColumnOperation(ColumnOperation):
+    """Class for deleting a column"""
+
+    field_info: FieldInfo
+
+    def stringify_to_migration(self):
+        field_info = self.field_info
+        annotation_string: str = f"annotation={field_info.annotation.__name__}" if field_info.annotation else None
+        nullable_string: str = f"nullable={field_info.nullable}" if field_info.nullable else None
+        primary_key_string: str = f"primary_key={field_info.primary_key}" if field_info.primary_key else None
+
+        combined_field_info_string = ", ".join(s for s in [annotation_string, nullable_string, primary_key_string] if s is not None)
+        return f"""AlterColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
+    field_info=FieldInfo({combined_field_info_string}))"""

@@ -1,4 +1,7 @@
+from typing import Type
+from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import ConstraintType
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
@@ -73,3 +76,13 @@ def get_model_primary_key(model: BaseModel):
     for field_name, field_info in model.model_fields.items():
         if getattr(field_info, "primary_key", False):
             return field_name
+
+
+def convert_database_schema_to_field_info(engine: BaseManagerInterface, database_schema) -> FieldInfo:
+    table_name, column_name, data_type, nullable, constraint_type = database_schema
+    data_type: Type = engine.get_python_type(data_type.upper())
+    nullable: bool = True if nullable == "YES" else False
+    # constraint_type = ConstraintType.PRIMARY_KEY if constraint_type == "PRIMARY_KEY" else None
+    return FieldInfo(field_name=column_name, annotation=data_type, nullable=nullable)
+
+
