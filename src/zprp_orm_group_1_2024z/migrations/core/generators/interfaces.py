@@ -52,7 +52,7 @@ class BaseConstraintsTranslator(ABC):
     translation_map: dict = {}
 
     @classmethod
-    def translate_constraint_operation(cls, operation: Constraint) -> str:
+    def translate(cls, operation: Constraint) -> str:
         """
         Translate a constraint operation using the translation_map defined
         by the inheriting class.

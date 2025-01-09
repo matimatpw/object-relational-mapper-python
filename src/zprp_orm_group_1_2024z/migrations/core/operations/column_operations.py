@@ -1,10 +1,15 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import enum
-from typing import Any
+from typing import Any, Optional
 from typing import TypeVar, Generic
 
 
+from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
+    CheckConstraint,
+    Constraint,
+    ForeignKeyConstraint,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
 
@@ -25,8 +30,7 @@ T = TypeVar("T")
 class BaseColumn(Generic[T]):
     name: str
     data_type: T
-    # TODO: temporary list[Any], should be list[Constraint]
-    column_constraints: list[Any] = field(default_factory=list, hash=False)
+    column_constraints: list[Constraint] = field(default_factory=list, hash=False)
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,10 @@ class AddColumnOperation(ColumnOperation):
 
     is_reversible: bool = field(init=False, default=True)
     operation_type: OperationType = field(init=False, default=OperationType.CREATE)
+
+    # constraints in column
+    related_foreign_key: Optional[ForeignKeyConstraint] = field(default=None)
+    related_check: Optional[CheckConstraint] = field(default=None)
 
     def reverse_operation(self):
         return DeleteColumnOperation(table=self.table, column=self.column)
