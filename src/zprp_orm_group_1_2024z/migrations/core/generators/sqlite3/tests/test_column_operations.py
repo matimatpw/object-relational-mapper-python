@@ -136,7 +136,7 @@ def add_column_operation_with_constraints():
 def test_add_column_with_foreign_key_and_check(add_column_operation_with_constraints):
     operation = add_column_operation_with_constraints
 
-    sql = Sqlite3ColumnTranslator.translate_add_column_operation(operation)
+    sql = Sqlite3ColumnTranslator.translate(operation)
 
     expected_sql = (
         "ALTER TABLE customers ADD COLUMN customer_id INTEGER "
