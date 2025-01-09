@@ -110,7 +110,7 @@ def test_constraint_ordering():
 @pytest.fixture
 def add_column_operation_with_constraints():
     table = MagicMock()
-    table.name = "customers"
+    table.__name__ = "customers"
 
     column = BaseColumn(name="customer_id", data_type="INTEGER")
 
