@@ -2,12 +2,14 @@ from abc import ABC, abstractmethod
 from typing import List, Type, Optional, TypeVar, Union
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import Translator
 
 T = TypeVar("T", bound=PydanticBaseModel)
 
 
 class BaseManagerInterface(ABC):
     manager_type: ManagerType = None
+    generator: Translator
 
     @classmethod
     @abstractmethod

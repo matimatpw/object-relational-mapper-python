@@ -28,10 +28,9 @@ class Translator(ABC):
     ColumnTranslator: Type["BaseColumnTranslator"]
     ConstraintTranslator: Type["BaseConstraintsTranslator"]
 
-    @classmethod
-    def translate_operation_to_SQL(cls, operation: Operation) -> str:
+    def translate_operation_to_SQL(self, operation: Operation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
-        return cls.ColumnTranslator.translate(operation)
+        return self.ColumnTranslator.translate(operation)
 
 
 class BaseColumnTranslator(ABC):

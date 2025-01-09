@@ -2,17 +2,14 @@ import importlib
 import os
 from typing import List
 from typing import get_origin, get_args, Union
-import logging
 import re
 
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import Translator
 from zprp_orm_group_1_2024z.migrations.core.schema_introspector.schema_introspector import SchemaIntrospector
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
-from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.core.migration_model import MigrationLogModel
 from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
-from zprp_orm_group_1_2024z.migrations.core.sql_generator import SQLGenerator
 from zprp_orm_group_1_2024z.migrations.core.migration_generation import MigrationGenerator
 
 
