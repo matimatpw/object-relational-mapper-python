@@ -1,4 +1,3 @@
-from abc import ABC
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseColumnTranslator,
 )
