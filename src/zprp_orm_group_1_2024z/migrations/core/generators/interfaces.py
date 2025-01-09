@@ -1,11 +1,16 @@
-from abc import ABC
-from typing import Type
+from abc import ABC, abstractmethod
+from os import stat
+from typing import Callable, Dict, Type
 
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
+    AddColumnOperation,
     ColumnOperation,
+    DeleteColumnOperation,
+    OperationType,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     Constraint,
+    ConstraintType,
 )
 
 
@@ -25,14 +30,26 @@ class Translator(ABC):
     @classmethod
     def translate_operation_to_SQL(cls, operation: ColumnOperation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
-        return cls.ColumnTranslator.translate_column_operation(operation)
+        return cls.ColumnTranslator.translate(operation)
 
 
 class BaseColumnTranslator(ABC):
-    translation_map: dict = {}
+    """
+    An abstract base class for translating column operations into SQL statements.
+
+    Subclasses of this class should provide specific implementations for translating
+    different types of column operations (e.g. ALTER, ADD COLUMN, DROP COLUMN) into
+    raw SQL strings for a specific database dialect.
+
+
+    IMPORTANT: method "translate" is based on translation_map, each concrete implementation
+    should attach their methods to translation_map
+    """
+
+    translation_map: Dict[OperationType, Callable[[ColumnOperation], str]] = {}
 
     @classmethod
-    def translate_column_operation(cls, operation: ColumnOperation) -> str:
+    def translate(cls, operation: ColumnOperation) -> str:
         """
         Translate a column operation using the translation_map defined
         by the inheriting class.
@@ -47,17 +64,79 @@ class BaseColumnTranslator(ABC):
 
         return translator_function(operation)
 
+    @staticmethod
+    @abstractmethod
+    def translate_add_column_operation(operation: AddColumnOperation) -> str:
+        """
+        Translates an `AddColumnOperation` into a raw SQL statement in the dialect of a specific database (e.g., SQLite, PostgreSQL, MySQL).
+
+        This method should be implemented by specific database dialects, as each database has its own syntax for
+        adding a new column to an existing table.
+        Args:
+            operation (AddColumnOperation): An instance of `AddColumnOperation` which contains the data for adding a column to a table.
+
+        Returns:
+            str: A raw SQL string that represents the `ALTER TABLE` statement to add the new column.
+            The returned SQL should follow the specific syntax of the target database dialect, such as SQLite or PostgreSQL.
+
+        Example:
+            For SQLite, the output could be:
+            "ALTER TABLE employees ADD COLUMN department_id INTEGER REFERENCES departments (id) CHECK (department_id > 0);"
+
+        """
+
+    @staticmethod
+    @abstractmethod
+    def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
+        """
+        Translates a `DeleteColumnOperation` into a raw SQL statement in the dialect of a specific database (e.g., SQLite, PostgreSQL, MySQL).
+
+        This method should be implemented by specific database dialects, as each database has its own syntax for
+        deleting a column from an existing table.
+
+        Args:
+            operation (DeleteColumnOperation): An instance of `DeleteColumnOperation` which contains the data for deleting a column from a table.
+
+        Returns:
+            str: A raw SQL string that represents the `ALTER TABLE` statement to delete the column.
+            The returned SQL should follow the specific syntax of the target database dialect, such as SQLite or PostgreSQL.
+
+        Example:
+            For SQLite, the output could be:
+            "ALTER TABLE employees DROP COLUMN department_id;"
+        """
+
 
 class BaseConstraintsTranslator(ABC):
-    translation_map: dict = {}
+    """
+    An abstract base class for translating constraint operations into SQL statements.
+
+    Subclasses of this class should provide specific implementations for translating
+    different types of constraints (e.g., PRIMARY KEY, UNIQUE, FOREIGN KEY, CHECK) into
+    raw SQL strings for a specific database dialect.
+
+
+    IMPORTANT: method "translate" is based on translation_map, each concrete implementation
+    should attach their methods to translation_map
+    """
+
+    # A dictionary mapping constraint types to their translation methods
+    translation_map: dict[ConstraintType, Callable[[Constraint], str]] = {}
 
     @classmethod
-    def translate_constraint_operation(cls, operation: Constraint) -> str:
+    def translate(cls, operation: Constraint) -> str:
         """
-        Translate a constraint operation using the translation_map defined
-        by the inheriting class.
-        """
+        Translates a given constraint operation into a raw SQL string based on the translation_map.
 
+        Args:
+            operation (Constraint): An instance of a subclass of `Constraint` representing the constraint to be translated.
+
+        Returns:
+            str: A raw SQL string representing the translated constraint in the database's SQL dialect.
+
+        Raises:
+            UnsupportedConstraintError: If the constraint type is not supported or found in the `translation_map`.
+        """
         translator_function = cls.translation_map.get(operation.constraint_type)
 
         if not translator_function:
@@ -66,3 +145,37 @@ class BaseConstraintsTranslator(ABC):
             )
 
         return translator_function(operation)
+
+    @staticmethod
+    @abstractmethod
+    def translate_foreign_key_constraint(constraint: Constraint) -> str:
+        """
+        Abstract method for translating a FOREIGN KEY constraint into SQL.
+
+        This method must be implemented in the subclass to handle the translation of the `ForeignKeyConstraint`
+        to its raw SQL equivalent for the database dialect.
+
+        Args:
+            constraint (ForeignKeyConstraint): The foreign key constraint to be translated.
+
+        Returns:
+            str: The raw SQL string representation of the foreign key constraint.
+        """
+        pass
+
+    @staticmethod
+    @abstractmethod
+    def translate_check_constraint(constraint: Constraint) -> str:
+        """
+        Abstract method for translating a CHECK constraint into SQL.
+
+        This method must be implemented in the subclass to handle the translation of the `CheckConstraint`
+        to its raw SQL equivalent for the database dialect.
+
+        Args:
+            constraint (CheckConstraint): The check constraint to be translated.
+
+        Returns:
+            str: The raw SQL string representation of the check constraint.
+        """
+        pass
