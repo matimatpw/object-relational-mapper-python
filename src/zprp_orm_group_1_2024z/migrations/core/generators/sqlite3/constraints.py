@@ -1,9 +1,11 @@
+from typing import cast
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseConstraintsTranslator,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     Constraint,
     ConstraintType,
+    ForeignKeyConstraint,
 )
 
 

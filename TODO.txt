@@ -10,7 +10,6 @@ modelu aby wytworzyć odpowiednie klasy operacji do utworzenia migracji
 tylko zamiast tego używał listy klas operacji, na których podstawie SQL generator odpowiedni będzie generował
 SQL statement do tego potrzebne, a engine execował na bazie dane zmiany
 
-
 4. Usprawnienie SQLGenerator do generowania SQL statements w oparciu o klasy operacji np. AlterColumn (Mateusz)
 
 

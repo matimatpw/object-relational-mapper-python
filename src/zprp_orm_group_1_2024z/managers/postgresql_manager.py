@@ -8,8 +8,11 @@ from zprp_orm_group_1_2024z.managers.utils import (
     get_column_decorators,
     get_model_primary_key,
 )
+from zprp_orm_group_1_2024z.migrations.core.schema_introspector.database_schema import ColumnSchema
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 import logging
+
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -169,6 +172,58 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             tables = cursor.fetchall()
             logging.info(f"Tables: {tables}")
             return [table_name[0] for table_name in tables]
+
+    def get_tables_schemas(self):
+        with self.connection.cursor() as cursor:
+            tables_names = self.get_tables()
+
+            tables_schemas = {}
+            query_sch = """
+                SELECT
+                    cols.table_schema,
+                    cols.table_name,
+                    cols.column_name,
+                    cols.data_type,
+                    cols.is_nullable,
+                    cols.character_maximum_length,
+                    cols.numeric_precision,
+                    cols.numeric_scale,
+                    tc.constraint_type AS key_type
+                FROM
+                    information_schema.columns cols
+                LEFT JOIN
+                    information_schema.key_column_usage kcu
+                    ON cols.table_schema = kcu.table_schema
+                    AND cols.table_name = kcu.table_name
+                    AND cols.column_name = kcu.column_name
+                LEFT JOIN
+                    information_schema.table_constraints tc
+                    ON kcu.table_schema = tc.table_schema
+                    AND kcu.table_name = tc.table_name
+                    AND kcu.constraint_name = tc.constraint_name
+                WHERE
+                    cols.table_schema NOT IN ('pg_catalog', 'information_schema')
+                ORDER BY
+                    cols.table_schema, cols.table_name, cols.ordinal_position;
+            """
+            cursor.execute(query_sch)
+            print(cursor.fetchall())
+            # for table_name in tables_names:
+            #     query = f"""
+            #         SELECT column_name, data_type, is_nullable, character_maximum_length
+            #         FROM information_schema.columns
+            #         WHERE table_name = '{table_name}';
+            #     """
+            #     cursor.execute(query)
+            #     table_schema = cursor.fetchall()
+            #     column_schemas = {}
+            #     for column_schema in table_schema:
+            #         column_name, data_type, nullable, _ = column_schema
+            #         column_schemas[column_name] = ColumnSchema(column_name, data_type, nullable)
+            #     tables_schemas[table_name] = column_schemas
+
+            # logging.info(f"Tables: {tables_schemas}")
+            # return tables_schemas
 
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:

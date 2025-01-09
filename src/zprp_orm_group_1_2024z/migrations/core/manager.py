@@ -8,10 +8,10 @@ import re
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.migrations.migration_model import MigrationLogModel
-from zprp_orm_group_1_2024z.migrations.test.migration_log import MigrationLog
-from zprp_orm_group_1_2024z.migrations.test.sql_generator import SQLGenerator
-from zprp_orm_group_1_2024z.migrations.test.utils import getMigrationFile
+from zprp_orm_group_1_2024z.migrations.core.migration_model import MigrationLogModel
+from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
+from zprp_orm_group_1_2024z.migrations.core.sql_generator import SQLGenerator
+from zprp_orm_group_1_2024z.migrations.core.utils import getMigrationFile
 
 
 class MigrationManager:

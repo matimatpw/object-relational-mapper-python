@@ -2,7 +2,7 @@ from typing import List
 
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.crud.select import select, Select
-from zprp_orm_group_1_2024z.migrations.migration_model import MigrationLogModel
+from zprp_orm_group_1_2024z.migrations.core.migration_model import MigrationLogModel
 from datetime import datetime
 
 class MigrationLog:

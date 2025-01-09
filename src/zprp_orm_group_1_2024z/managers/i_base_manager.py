@@ -68,6 +68,13 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
+    def get_tables_schemas(self):
+        """
+        Returns schemas of all tables in the database.
+        """
+        pass
+
+    @abstractmethod
     def clear_tables(self, models):
         """
         Deletes schemas and data for given models in database.

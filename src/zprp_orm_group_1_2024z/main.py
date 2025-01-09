@@ -1,6 +1,6 @@
 from zprp_orm_group_1_2024z.crud.select import select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.migrations.test.manager import MigrationManager
+from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 from zprp_orm_group_1_2024z.managers.engine import create_engine
@@ -84,13 +84,14 @@ def main():
     # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    # test_relationship(sqlite_engine)
-    manager = MigrationManager(postgresql_engine)
-    manager.generate_migration("teams", [Team])
-    manager.generate_migration("heroes", [Hero])
-    manager.apply_migrations()
-    manager.generate_migration("teams2", [Team2])
-    manager.apply_migrations()
+
+    postgresql_engine.get_tables_schemas()
+    # manager = MigrationManager(postgresql_engine)
+    # manager.generate_migration("teams", [Team])
+    # manager.generate_migration("heroes", [Hero])
+    # manager.apply_migrations()
+    # manager.generate_migration("teams2", [Team2])
+    # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
 
