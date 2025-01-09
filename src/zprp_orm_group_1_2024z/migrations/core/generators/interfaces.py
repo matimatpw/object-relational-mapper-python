@@ -25,14 +25,14 @@ class Translator(ABC):
     @classmethod
     def translate_operation_to_SQL(cls, operation: ColumnOperation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
-        return cls.ColumnTranslator.translate_column_operation(operation)
+        return cls.ColumnTranslator.translate(operation)
 
 
 class BaseColumnTranslator(ABC):
     translation_map: dict = {}
 
     @classmethod
-    def translate_column_operation(cls, operation: ColumnOperation) -> str:
+    def translate(cls, operation: ColumnOperation) -> str:
         """
         Translate a column operation using the translation_map defined
         by the inheriting class.
