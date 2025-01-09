@@ -21,18 +21,16 @@ class Translator(ABC):
 
 
 class BaseColumnTranslator(ABC):
-    translation_map: dict
+    translation_map: dict = {}
 
-    @staticmethod
-    def translate_column_operation(operation: ColumnOperation) -> str:
+    @classmethod
+    def translate_column_operation(cls, operation: ColumnOperation) -> str:
         """
         Translate a column operation using the translation_map defined
         by the inheriting class.
         """
         # TODO: check if it takes the child's map
-        translator_function = BaseColumnTranslator.translation_map.get(
-            operation.operation_type
-        )
+        translator_function = cls.translation_map.get(operation.operation_type)
 
         if not translator_function:
             raise ValueError(f"Unsupported operation type: {operation.operation_type}")
@@ -41,18 +39,16 @@ class BaseColumnTranslator(ABC):
 
 
 class BaseConstraintsTranslator(ABC):
-    translation_map: dict
+    translation_map: dict = {}
 
-    @staticmethod
-    def translate_constraint_operation(operation: Constraint) -> str:
+    @classmethod
+    def translate_constraint_operation(cls, operation: Constraint) -> str:
         """
         Translate a constraint operation using the translation_map defined
         by the inheriting class.
         """
 
-        translator_function = BaseConstraintsTranslator.translation_map.get(
-            operation.constraint_type
-        )
+        translator_function = cls.translation_map.get(operation.constraint_type)
 
         if not translator_function:
             raise ValueError(f"Unsupported operation type: {operation.constraint_type}")
