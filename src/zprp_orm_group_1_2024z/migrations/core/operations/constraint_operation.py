@@ -85,3 +85,14 @@ class ForeignKeyConstraint(TableWideConstraint):
 
     def __repr__(self):
         return f"{self.__class__.__name__}('{self.constraint_type.value}', '{self.table_name}', '{self.referenced_table}', {self.column_mapping})"
+
+
+@dataclass(frozen=True, repr=False)
+class CheckConstraint(TableWideConstraint):
+    """Class for the CHECK constraint"""
+
+    constraint_type: ConstraintType = field(init=False, default=ConstraintType.CHECK)
+    condition: str
+
+    def __repr__(self):
+        return f"{self.__class__.__name__}('{self.constraint_type.value}', '{self.condition}')"
