@@ -1,4 +1,4 @@
-from typing import ClassVar, Any, Dict, List, Tuple, Type, override
+from typing import ClassVar, Any, Dict, Tuple
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.models.Field import (

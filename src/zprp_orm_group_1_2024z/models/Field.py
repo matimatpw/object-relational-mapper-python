@@ -7,11 +7,16 @@ from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
 
+    def __str__(self):
+        return super().__str__()
+
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
         primary_key = kwargs.pop("primary_key", False)
         foreign_key = kwargs.pop("foreign_key", None)
         ondelete = kwargs.pop("ondelete", None)
         unique = kwargs.pop("unique", False)
+        nullable = kwargs.pop("nullable", True)
+        field_name = kwargs.pop("field_name", None)
 
         if ondelete is not None:
             if foreign_key is None:
@@ -19,13 +24,14 @@ class FieldInfo(PydanticFieldInfo):
 
         super().__init__(default=default, **kwargs)
         self.model = None
-        self.field_name = None
+        self.field_name = field_name
         self.field_alias = None
         self.order = "ASC"
         self.primary_key = primary_key
         self.foreign_key = foreign_key
         self.ondelete = ondelete
         self.unique = unique
+        self.nullable = nullable if not primary_key else False
 
     def __eq__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "=", other)
@@ -129,6 +135,7 @@ def Field(
     foreign_key: Any = None,
     unique: Union[bool, None] = None,
     ondelete: Union[str, None] = None,
+    nullable: Union[bool, None] = True,
 ) -> Any:
     field_info = FieldInfo(
         default,
@@ -136,6 +143,7 @@ def Field(
         foreign_key=foreign_key,
         unique=unique,
         ondelete=ondelete,
+        nullable=nullable
     )
     return field_info
 

@@ -1,5 +1,7 @@
 from zprp_orm_group_1_2024z.crud.select import select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
+from zprp_orm_group_1_2024z.migrations.core.schema_introspector.schema_introspector import SchemaIntrospector
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 from zprp_orm_group_1_2024z.managers.engine import create_engine
@@ -36,8 +38,16 @@ MY_SQL_DB_SETTINGS = {
 class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
+    field1: int = Field(default=12)
     field2: int = Field(unique=True)
+
+    heroes: list["Hero"] = Relationship(back_populates="teams")
+
+class Team2(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: str = Field(default="test")
+    field_added: int = Field(unique=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -47,9 +57,10 @@ class Hero(BaseModel):
 
     id: int = Field(primary_key=True)
     f1: int = Field(default=0)
-    f2: int = Field(default=0)
+    f2: str = Field(default=0)
+    f4_altered: int = Field(default=0)
 
-    team_id: int | None = Field(foreign_key="teams.id", ondelete="CASCADE")
+    team_id: int = Field(foreign_key="teams.id", ondelete="CASCADE")
     team: Team = Relationship(back_populates="heroes", related_model=Team)
 
 def test_relationship(engine: BaseManagerInterface):
@@ -71,10 +82,18 @@ def test_relationship(engine: BaseManagerInterface):
         print("Hero.team_id", hero.team_id)
 
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    test_relationship(sqlite_engine)
+
+    manager = MigrationManager(postgresql_engine)
+    # manager.generate_migration("teams", [Team])
+    # manager.generate_migration("heroes", [Hero])
+    # manager.apply_migrations()
+    manager.generate_migration("teams2", [Hero, Team2])
+    # manager.apply_migrations()
+    # manager.rollback_migration("012_create_heroes_table")
+    # manager.rollback_migration("008_create_teams_table")
 
 if __name__ == "__main__":
     main()

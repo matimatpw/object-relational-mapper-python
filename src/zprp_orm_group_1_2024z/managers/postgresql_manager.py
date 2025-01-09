@@ -1,14 +1,18 @@
+from datetime import datetime
 import psycopg2
 from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.managers.utils import (
+    convert_database_schema_to_field_info,
     get_column_decorators,
     get_model_primary_key,
 )
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 import logging
+
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -118,7 +122,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None) -> bool:
+    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None, obj_field = None, obj_value = None) -> bool:
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance
             obj_id = model.id
@@ -129,10 +133,10 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     "Record ID must be provided when passing the model class"
                 )
 
-        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
+        sql = f"DELETE FROM {model.__tablename__} WHERE id = %s OR {obj_field} = %s"
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, (obj_id,))
+            cursor.execute(sql, (obj_id, obj_value,))
             self.connection.commit()
             return cursor.rowcount > 0
 
@@ -169,6 +173,46 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             logging.info(f"Tables: {tables}")
             return [table_name[0] for table_name in tables]
 
+    def get_tables_schemas(self):
+        with self.connection.cursor() as cursor:
+            tables_schemas_converted = {}
+            get_schema_query = """
+                SELECT
+                    cols.table_name,
+                    cols.column_name,
+                    cols.data_type,
+                    cols.is_nullable,
+                    tc.constraint_type AS key_type
+                FROM
+                    information_schema.columns cols
+                LEFT JOIN
+                    information_schema.key_column_usage kcu
+                    ON cols.table_schema = kcu.table_schema
+                    AND cols.table_name = kcu.table_name
+                    AND cols.column_name = kcu.column_name
+                LEFT JOIN
+                    information_schema.table_constraints tc
+                    ON kcu.table_schema = tc.table_schema
+                    AND kcu.table_name = tc.table_name
+                    AND kcu.constraint_name = tc.constraint_name
+                WHERE
+                    cols.table_schema NOT IN ('pg_catalog', 'information_schema')
+                    AND cols.table_name != 'migration_log'
+                ORDER BY
+                    cols.table_name;
+            """
+            cursor.execute(get_schema_query)
+            columns_schemas = cursor.fetchall()
+            for column_schema in columns_schemas:
+                table_name, column_name, _, _, _ = column_schema
+                custom_column_schema: FieldInfo = convert_database_schema_to_field_info(self, column_schema)
+                if table_name not in tables_schemas_converted:
+                    tables_schemas_converted[table_name] = {column_name: custom_column_schema}
+                else:
+                    tables_schemas_converted[table_name][column_name] = custom_column_schema
+
+            return tables_schemas_converted
+
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:
@@ -184,20 +228,22 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
-    def exec(self, select: Select):
+    def exec(self, statement: Union[Select, str]):
         """
         Executes given SQL statement
         """
+        sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            cursor.execute(select.statement)
-            rows = cursor.fetchall()
+            cursor.execute(sql_statement)
+            if((isinstance(statement, Select) or sql_statement.strip().startswith("SELECT"))):
+                rows = cursor.fetchall()
 
-            column_names = [desc[0] for desc in cursor.description]
-            result = []
-            for row in rows:
-                row_dict = {column_names[i]: row[i] for i in range(len(row))}
-                result.append(row_dict)
-            return result
+                column_names = [desc[0] for desc in cursor.description]
+                result = []
+                for row in rows:
+                    row_dict = {column_names[i]: row[i] for i in range(len(row))}
+                    result.append(row_dict)
+                return result
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:
@@ -208,7 +254,20 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             float: "REAL",
             bool: "BOOLEAN",
             dict: "JSON",
+            datetime: "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
         }
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")
+
+    def get_python_type(self, sql_type: str) -> Type:
+        """Converts sql type to Python type"""
+        mapping = {
+            "INTEGER": int,
+            "TEXT": str,
+            "REAL": float,
+            "BOOLEAN": bool,
+            "JSON": dict,
+            "TIMESTAMP DEFAULT CURRENT_TIMESTAMP": datetime
+        }
+        return mapping.get(sql_type)

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Type, Any, Optional, TypeVar, Union
+from typing import List, Type, Optional, TypeVar, Union
 from pydantic import BaseModel as PydanticBaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 
@@ -47,7 +47,7 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def delete_one(self, model_instance: Union[T, Type[T]], obj_id: int = None) -> bool:
+    def delete_one(self, model_instance: Union[T, Type[T]], obj_id: int = None, obj_field = None, obj_value = None) -> bool:
         """
         Delete a single record by its ID.
         """
@@ -64,6 +64,13 @@ class BaseManagerInterface(ABC):
     def get_tables(self):
         """
         Returns names of all tables in the database.
+        """
+        pass
+
+    @abstractmethod
+    def get_tables_schemas(self):
+        """
+        Returns schemas of all tables in the database.
         """
         pass
 
@@ -85,4 +92,9 @@ class BaseManagerInterface(ABC):
     @abstractmethod
     def get_sql_type(python_type: Type) -> str:
         """Convert a Python type to an SQL type."""
+        pass
+
+    @abstractmethod
+    def get_python_type(sql_type: str) -> Type:
+        """Converts sql type to Python type"""
         pass
