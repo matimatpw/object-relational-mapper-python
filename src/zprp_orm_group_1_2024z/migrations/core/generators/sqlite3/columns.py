@@ -13,7 +13,6 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     Constraint,
-    ForeignKeyConstraint,
 )
 
 
@@ -34,7 +33,7 @@ class Sqlite3ColumnTranslator(BaseColumnTranslator):
             operation.column,
             operation.column.column_constraints,
         )
-        raw_sql = f"ALTER TABLE {operation.table.name} ADD COLUMN {column_sql}"
+        raw_sql = f"ALTER TABLE {operation.table.__name__} ADD COLUMN {column_sql}"
         raw_sql += _translate_reference(operation)
         raw_sql += _translate_check(operation)
 
