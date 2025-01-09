@@ -4,11 +4,15 @@ from typing import Type
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
     ColumnOperation,
 )
+from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
+    Constraint,
+)
 
 
 class Translator(ABC):
 
     ColumnTranslator: Type["BaseColumnTranslator"]
+    ConstraintTranslator: Type["BaseConstraintsTranslator"]
 
     @classmethod
     def translate_operation_to_SQL(cls, operation: ColumnOperation) -> str:
@@ -40,17 +44,17 @@ class BaseConstraintsTranslator(ABC):
     translation_map: dict
 
     @staticmethod
-    def translate_constraint_operation(operation: ConstraintOperation) -> str:
+    def translate_constraint_operation(operation: Constraint) -> str:
         """
-        Translate a column operation using the translation_map defined
+        Translate a constraint operation using the translation_map defined
         by the inheriting class.
         """
 
-        translator_function = BaseColumnTranslator.translation_map.get(
-            operation.operation_type
+        translator_function = BaseConstraintsTranslator.translation_map.get(
+            operation.constraint_type
         )
 
         if not translator_function:
-            raise ValueError(f"Unsupported operation type: {operation.operation_type}")
+            raise ValueError(f"Unsupported operation type: {operation.constraint_type}")
 
         return translator_function(operation)

@@ -14,6 +14,23 @@ class Sqlite3ConstraintsTranslator(BaseConstraintsTranslator):
         ConstraintType.NOT_NULL: lambda: "NOT NULL",
     }
 
+    # TODO: i guess i dont need to do this, parent class implements it
+    @staticmethod
+    def translate_constraint_operation(operation: Constraint) -> str:
+        """
+        Translate a constraint operation using the translation_map defined
+        by the inheriting class.
+        """
+
+        translator_function = BaseConstraintsTranslator.translation_map.get(
+            operation.constraint_type
+        )
+
+        if not translator_function:
+            raise ValueError(f"Unsupported operation type: {operation.constraint_type}")
+
+        return translator_function(operation)
+
     @staticmethod
     def convert_constraint_to_SQL(constraint: Constraint) -> str:
         """Convert a given constraint to a SQLite3 SQL string"""
