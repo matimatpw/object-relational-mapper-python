@@ -8,6 +8,7 @@ from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.columns import (
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
     AddColumnOperation,
     BaseColumn,
+    DeleteColumnOperation,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     CheckConstraint,
@@ -110,7 +111,7 @@ def test_constraint_ordering():
 @pytest.fixture
 def add_column_operation_with_constraints():
     table = MagicMock()
-    table.name = "customers"
+    table.__name__ = "customers"
 
     column = BaseColumn(name="customer_id", data_type="INTEGER")
 
@@ -136,12 +137,35 @@ def add_column_operation_with_constraints():
 def test_add_column_with_foreign_key_and_check(add_column_operation_with_constraints):
     operation = add_column_operation_with_constraints
 
-    sql = Sqlite3ColumnTranslator.translate_add_column_operation(operation)
+    sql = Sqlite3ColumnTranslator.translate(operation)
 
     expected_sql = (
         "ALTER TABLE customers ADD COLUMN customer_id INTEGER "
         "REFERENCES orders (id) "
         "CHECK (customer_id > 0);"
     )
+
+    assert sql == expected_sql
+
+
+@pytest.fixture
+def delete_column_operation():
+    table = MagicMock()
+    table.__tablename__ = "customers"
+
+    column = BaseColumn(name="customer_id", data_type="INTEGER")
+
+    return DeleteColumnOperation(
+        table=table,
+        column=column,
+    )
+
+
+def test_delete_column(delete_column_operation):
+    operation = delete_column_operation
+
+    sql = Sqlite3ColumnTranslator.translate(operation)
+
+    expected_sql = "ALTER TABLE customers DROP COLUMN customer_id;"
 
     assert sql == expected_sql
