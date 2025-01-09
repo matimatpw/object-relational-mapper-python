@@ -9,6 +9,14 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
 )
 
 
+class UnsupportedConstraintError(TypeError):
+    """Error thrown when constraint that doenst exists is used"""
+
+
+class UnsupportedColumnOperationError(TypeError):
+    """Error thrown when constraint that doenst exists is used"""
+
+
 class Translator(ABC):
 
     ColumnTranslator: Type["BaseColumnTranslator"]
@@ -33,7 +41,9 @@ class BaseColumnTranslator(ABC):
         translator_function = cls.translation_map.get(operation.operation_type)
 
         if not translator_function:
-            raise ValueError(f"Unsupported operation type: {operation.operation_type}")
+            raise UnsupportedColumnOperationError(
+                f"Unsupported operation type: {operation.operation_type}"
+            )
 
         return translator_function(operation)
 
@@ -51,6 +61,8 @@ class BaseConstraintsTranslator(ABC):
         translator_function = cls.translation_map.get(operation.constraint_type)
 
         if not translator_function:
-            raise ValueError(f"Unsupported operation type: {operation.constraint_type}")
+            raise UnsupportedConstraintError(
+                f"Unsupported constraint type: {operation.constraint_type}"
+            )
 
         return translator_function(operation)
