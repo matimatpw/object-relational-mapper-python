@@ -13,7 +13,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
     DeleteColumnOperation,
     OperationType,
     ColumnOperation,
-
+    AlterColumnOperation
 )
 
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
@@ -33,14 +33,16 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         OperationType.DELETE: lambda operation: PostgresColumnTranslator.translate_delete_column_operation(
             operation
         ),
-        #TODO add Operation.Type.ALTER
+        OperationType.ALTER : lambda operation: PostgresColumnTranslator.translate_alter_column_operation(
+            operation
+        )
     }
 
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
         print(operation)
         print(operation.field_info.annotation)
-        column_sql = _translate_column_definition(
+        column_sql ,_ = _translate_column_definition(
             operation.field_info,
             [operation.field_info.foreign_key, operation.field_info.unique, operation.field_info.nullable],
             operation.column_name
@@ -54,7 +56,21 @@ class PostgresColumnTranslator(BaseColumnTranslator):
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
         # PostgreSQL allows CASCADE to handle dependent objects automatically
-        return f"ALTER TABLE {operation.table.__tablename__} DROP COLUMN {operation.column_name} CASCADE;"
+        return f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;"
+
+    @staticmethod
+    def translate_alter_column_operation(operation: AlterColumnOperation) -> str:
+        column_name = operation.column_name
+        field_info = operation.field_info
+        _, col_type = _translate_column_definition(
+            field_info,
+            [field_info.foreign_key, field_info.unique, field_info.nullable],
+            column_name
+        )
+
+        # PostgreSQL alter column syntax for type change, constraint additions, etc.
+        return f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type};"
+
 
 # Helper Functions for PostgreSQL
 
@@ -65,7 +81,7 @@ def _translate_column_definition(
     raw_sql = f"{col_name} {sql_type}"
     # for constraint in col_constraints:
     #     raw_sql += f" {PostgresConstraintsTranslator.translate(constraint)}"
-    return raw_sql
+    return raw_sql, sql_type
 
 def _translate_reference(operation: AddColumnOperation) -> str:
     if operation.related_foreign_key is None:
