@@ -61,7 +61,7 @@ class BaseColumnTranslator(ABC):
             raise UnsupportedColumnOperationError(
                 f"Unsupported operation type: {operation.operation_type}"
             )
-
+        print("calling func: " , translator_function.__name__)
         return translator_function(operation)
 
     @staticmethod

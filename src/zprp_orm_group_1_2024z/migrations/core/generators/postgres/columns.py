@@ -20,6 +20,10 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
     Constraint
 )
 
+from typing import Type, get_origin
+
+
+
 class PostgresColumnTranslator(BaseColumnTranslator):
 
     translation_map = {
@@ -35,6 +39,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
         print(operation)
+        print(operation.field_info.annotation)
         column_sql = _translate_column_definition(
             operation.field_info,
             [operation.field_info.foreign_key, operation.field_info.unique, operation.field_info.nullable],
@@ -53,9 +58,10 @@ class PostgresColumnTranslator(BaseColumnTranslator):
 # Helper Functions for PostgreSQL
 
 def _translate_column_definition(
-    col, col_constraints: list[Constraint]
+    field_info, col_constraints: list[Constraint]
 ) -> str:
-    raw_sql = f"{col.field_name} {col.data_type}"
+    sql_type = get_postgres_sql_type(field_info.annotation)
+    raw_sql = f"{field_info.field_name} {sql_type}"
     # for constraint in col_constraints:
     #     raw_sql += f" {PostgresConstraintsTranslator.translate(constraint)}"
     return raw_sql
@@ -75,3 +81,17 @@ def _translate_check(operation: AddColumnOperation) -> str:
         operation.related_check
     )
     return f" {check_constraint_sql}"
+
+
+def get_postgres_sql_type(python_type: Type) -> str:
+    """Converts a Python type to an SQL type."""
+    mapping = {
+        int: "INTEGER",
+        str: "TEXT",
+        float: "REAL",
+        bool: "BOOLEAN",
+        dict: "JSON",
+    }
+    if get_origin(python_type):
+        return mapping.get(python_type.__args__[0], "TEXT")
+    return mapping.get(python_type, "TEXT")
