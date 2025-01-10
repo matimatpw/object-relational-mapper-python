@@ -2,7 +2,7 @@ from zprp_orm_group_1_2024z.crud.select import select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.schema_introspector.schema_introspector import SchemaIntrospector
-from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+from zprp_orm_group_1_2024z.models.BaseModel import BaseModel, DeclarativeMeta
 from typing import ClassVar, List, Type, Dict, Any, Optional, TypeVar, Generic
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
@@ -46,14 +46,14 @@ class Team(BaseModel):
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
-class Team2(BaseModel):
-    __tablename__ = "teams"
-    id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
-    field_added: str = Field(unique=True)
-    field_added2: str = Field(unique=True)
+# class Team2(BaseModel):
+#     __tablename__ = "teams"
+#     id: int = Field(primary_key=True)
+#     field1: str = Field(default="test")
+#     field_added: str = Field(unique=True)
+#     field_added2: str = Field(unique=True)
 
-    heroes: list["Hero"] = Relationship(back_populates="teams")
+#     heroes: list["Hero"] = Relationship(back_populates="teams")
 
 
 class Hero(BaseModel):
@@ -91,9 +91,9 @@ def main():
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
     manager = MigrationManager(postgresql_engine)
-    manager.generate_migration("teams", [Team])
-    manager.generate_migration("heroes", [Hero])
-    manager.apply_migrations()
+    manager.generate_migration("all", BaseModel.get_all_models())
+    # manager.generate_migration("heroes", [Hero])
+    # manager.apply_migrations()
     # manager.generate_migration("teams2", [Hero, Team2])
     # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
