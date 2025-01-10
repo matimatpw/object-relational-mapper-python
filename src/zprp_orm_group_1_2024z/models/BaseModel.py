@@ -84,6 +84,10 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
         return {field: getattr(self, field) for field in self.__dict__}
 
     @classmethod
+    def get_all_models(cls):
+        return [subclass for subclass in cls.subclasses if subclass.__name__ != "MigrationLogModel"]
+
+    @classmethod
     def db_fields(cls):
         """
         Get all fields that are in the database, without any relationship fields

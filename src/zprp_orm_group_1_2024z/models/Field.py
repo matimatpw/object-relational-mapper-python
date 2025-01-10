@@ -17,6 +17,8 @@ class FieldInfo(PydanticFieldInfo):
         unique = kwargs.pop("unique", False)
         nullable = kwargs.pop("nullable", True)
         field_name = kwargs.pop("field_name", None)
+        data_type = kwargs.pop("data_type", None)  # Add data_type here
+
 
         if ondelete is not None:
             if foreign_key is None:
@@ -32,6 +34,8 @@ class FieldInfo(PydanticFieldInfo):
         self.ondelete = ondelete
         self.unique = unique
         self.nullable = nullable if not primary_key else False
+        self.data_type = data_type  # Assign the passed data_type here
+
 
     def __eq__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "=", other)

@@ -1,26 +1,24 @@
 import importlib
 import os
 from typing import List
-from typing import get_origin, get_args, Union
-import logging
-import re
 
-from zprp_orm_group_1_2024z.migrations.core.schema_introspector.schema_introspector import SchemaIntrospector
+from zprp_orm_group_1_2024z.migrations.core.introspectors.migration_introspector import MigrationIntrospector
+from zprp_orm_group_1_2024z.migrations.core.introspectors.schema_introspector import SchemaIntrospector
+from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
-from zprp_orm_group_1_2024z.crud.select import Select, select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.migrations.core.migration_model import MigrationLogModel
+from zprp_orm_group_1_2024z.migrations.core.models.migration_model import MigrationLogModel
 from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
-from zprp_orm_group_1_2024z.migrations.core.sql_generator import SQLGenerator
 from zprp_orm_group_1_2024z.migrations.core.migration_generation import MigrationGenerator
+from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
 
 
 class MigrationManager:
-    def __init__(self, engine: BaseManagerInterface):
+    def __init__(self, engine: BaseManagerInterface, migration_folder_name: str):
         self.engine = engine
-        self.migration_folder = "migrations"
+        self.migration_folder = migration_folder_name
         self.migration_generator = MigrationGenerator()
+        self.migration_introspector = MigrationIntrospector(migration_folder_name)
         self.schema_introspector = SchemaIntrospector(engine)
         MigrationLog.initialize_log_table(engine)
 
@@ -34,7 +32,7 @@ class MigrationManager:
         for migration_file in migration_files:
             if migration_file not in applied:
                 module = importlib.import_module(f"{self.migration_folder}.{migration_file}")
-                migration = module.Migration()
+                migration: BaseMigration = module.Migration()
                 migration.up(self.engine)
                 MigrationLog.record_migration(self.engine, migration_file)
                 print(f"Applied migration: {migration_file}")
@@ -57,7 +55,7 @@ class MigrationManager:
             last_migration = applied[i]
             module = importlib.import_module(f"{self.migration_folder}.{last_migration}")
             migration = module.Migration()
-            migration.down(self.engine)  # Call the `down` method of the migration
+            migration.down(self.engine)
             print(last_migration)
             migration_model: MigrationLogModel = MigrationLogModel(migration_name=last_migration)
             self.engine.delete_one(migration_model, obj_field="migration_name", obj_value=last_migration)
@@ -65,10 +63,8 @@ class MigrationManager:
 
         print("Rollback completed.")
 
-    # TODO migration - powinno pozwalac robic rozne zmiany do tabeli np.
-    # dodanie kolumny, usuniecie kolumny, modyfikacja kolumny (np. zamiana ze stringa na number, nullable na not nullable itp),
-    # dodanie constraintu, usuniecie constraintu i narazie chyba wystarczy
-    def generate_migration(self, migration_name: str, models: list[BaseModel] = None):
+
+    def generate_migration(self, migration_name: str, new_models: list[BaseModel] = None):
         """
         Generate a new migration file with SQL placeholders or content.
         Args:
@@ -85,7 +81,11 @@ class MigrationManager:
 
         os.makedirs(self.migration_folder, exist_ok=True)
 
-        operations_up, operations_down = self.schema_introspector.compare_models_schemas(models)
+        project_state: ProjectState = self.migration_introspector.get_project_state_schema(self._load_migration_files())
+        print(project_state.models)
+        operations_up, operations_down = self.schema_introspector.compare_models_schemas(project_state, new_models)
+
+        print(operations_up)
         migration_file: str = self.migration_generator.generate_migration_file(operations_up, operations_down)
 
         with open(path, "w") as f:
@@ -118,31 +118,3 @@ class MigrationManager:
         return filename[4:]
 
 
-    def __get_field_type_name(self,model_field):
-        annotation = model_field.annotation
-        print("ANNOTATION  ",annotation)
-        origin = get_origin(annotation)
-
-        if origin is Union:
-            # Handling typing.Union
-            annotation = get_args(annotation)[0]
-        elif isinstance(annotation, type):
-            # Handle standard types like str, int, etc.
-            return annotation.__name__.lower()
-        elif hasattr(annotation, '__name__'):
-            # Handle special cases with a __name__ attribute
-            return annotation.__name__.lower()
-        else:
-            # If it doesn't have a __name__, return a generic description
-            return str(annotation).lower()
-
-def strip_optional(model_type: str) -> str:
-    """Strips ' | None' from a type to return the base type."""
-    # Regular expression to remove the optional part (i.e., ' | None')
-    stripped_type = re.sub(r" \| none", "", model_type)
-    return stripped_type
-
-#TODO - pytania:
-# czy po dodaniu nowego pola do modelu
-# w plikach migracyjnych powinnismy miec w sql_statements tylko dodatkowo ADD NOWE_POLE czy
-# rowniez pozostale sql_statementy ALTER TABLE ALTER COLUMN id TYPE...    ???

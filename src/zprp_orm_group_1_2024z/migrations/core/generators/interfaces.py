@@ -28,10 +28,9 @@ class Translator(ABC):
     ColumnTranslator: Type["BaseColumnTranslator"]
     ConstraintTranslator: Type["BaseConstraintsTranslator"]
 
-    @classmethod
-    def translate_operation_to_SQL(cls, operation: Operation) -> str:
+    def translate_operation_to_SQL(self, operation: Operation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
-        return cls.ColumnTranslator.translate(operation)
+        return self.ColumnTranslator.translate(operation)
 
 
 class BaseColumnTranslator(ABC):
@@ -62,7 +61,7 @@ class BaseColumnTranslator(ABC):
             raise UnsupportedColumnOperationError(
                 f"Unsupported operation type: {operation.operation_type}"
             )
-
+        print("calling func: " , translator_function.__name__)
         return translator_function(operation)
 
     @staticmethod
@@ -105,6 +104,27 @@ class BaseColumnTranslator(ABC):
         Example:
             For SQLite, the output could be:
             "ALTER TABLE employees DROP COLUMN department_id;"
+        """
+
+    @staticmethod
+    @abstractmethod
+    def translate_alter_column_operation(operation: ColumnOperation) -> str:
+        """
+        Translates an `AlterColumnOperation` into a raw SQL statement in the dialect of a specific database (e.g., SQLite, PostgreSQL, MySQL).
+
+        This method should be implemented by specific database dialects, as each database has its own syntax for
+        altering a column in an existing table.
+
+        Args:
+            operation (AlterColumnOperation): An instance of `AlterColumnOperation` which contains the data for altering a column in a table.
+
+        Returns:
+            str: A raw SQL string that represents the `ALTER TABLE` statement to alter the column.
+            The returned SQL should follow the specific syntax of the target database dialect, such as SQLite or PostgreSQL.
+
+        Example:
+            For SQLite, the output could be:
+            "ALTER TABLE employees ALTER COLUMN department_id SET NOT NULL;"
         """
 
 

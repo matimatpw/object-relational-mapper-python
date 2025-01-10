@@ -7,7 +7,7 @@ class MigrationGenerator:
         operations_up_string: str = self._get_operations_string(operations_up)
         operations_down_string: str = self._get_operations_string(operations_down)
         return f"""
-from zprp_orm_group_1_2024z.migrations.core.base_migration import BaseMigration
+from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.migrations.core.operations import *
 
