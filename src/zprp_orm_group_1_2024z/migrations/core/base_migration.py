@@ -11,6 +11,7 @@ class BaseMigration:
         sql_statements: list[str] = []
         for operation in self.operations_up:
             sql_statements.append(engine.generator.translate_operation_to_SQL(operation))
+            print("SQL_STATEMENTS -> " ,sql_statements)
         with Session(engine) as session:
             for statement in sql_statements:
                 session.exec(statement)

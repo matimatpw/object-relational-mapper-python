@@ -11,6 +11,7 @@ from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.core.migration_model import MigrationLogModel
 from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
 from zprp_orm_group_1_2024z.migrations.core.migration_generation import MigrationGenerator
+from zprp_orm_group_1_2024z.migrations.core.base_migration import BaseMigration
 
 
 class MigrationManager:
@@ -31,8 +32,8 @@ class MigrationManager:
         for migration_file in migration_files:
             if migration_file not in applied:
                 module = importlib.import_module(f"{self.migration_folder}.{migration_file}")
-                migration = module.Migration()
-                migration.up(self.engine)
+                migration : BaseMigration= module.Migration()
+                migration.up(self.engine) # in here generator is used to translate operations to SQL
                 MigrationLog.record_migration(self.engine, migration_file)
                 print(f"Applied migration: {migration_file}")
 

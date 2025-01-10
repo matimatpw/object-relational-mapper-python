@@ -9,7 +9,7 @@ T = TypeVar("T", bound=PydanticBaseModel)
 
 class BaseManagerInterface(ABC):
     manager_type: ManagerType = None
-    generator: Translator
+    generator: Translator = None
 
     @classmethod
     @abstractmethod
