@@ -43,6 +43,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         column_sql = _translate_column_definition(
             operation.field_info,
             [operation.field_info.foreign_key, operation.field_info.unique, operation.field_info.nullable],
+            operation.column_name
         )
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
         # raw_sql += _translate_reference(operation)
@@ -58,10 +59,10 @@ class PostgresColumnTranslator(BaseColumnTranslator):
 # Helper Functions for PostgreSQL
 
 def _translate_column_definition(
-    field_info, col_constraints: list[Constraint]
+    field_info, col_constraints: list[Constraint], col_name: str
 ) -> str:
     sql_type = get_postgres_sql_type(field_info.annotation)
-    raw_sql = f"{field_info.field_name} {sql_type}"
+    raw_sql = f"{col_name} {sql_type}"
     # for constraint in col_constraints:
     #     raw_sql += f" {PostgresConstraintsTranslator.translate(constraint)}"
     return raw_sql
