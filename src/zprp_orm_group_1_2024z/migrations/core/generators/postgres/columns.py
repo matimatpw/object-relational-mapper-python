@@ -69,7 +69,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         )
 
         # PostgreSQL alter column syntax for type change, constraint additions, etc.
-        return f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type};"
+        return f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};"
 
 
 # Helper Functions for PostgreSQL
