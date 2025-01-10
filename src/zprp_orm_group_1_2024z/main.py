@@ -91,11 +91,11 @@ def main():
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
     manager = MigrationManager(postgresql_engine)
-    # manager.generate_migration("teams", [Team])
-    # manager.generate_migration("heroes", [Hero])
-    # manager.apply_migrations()
-    # manager.generate_migration("teams2", [Hero, Team2])
+    manager.generate_migration("teams", [Team])
+    manager.generate_migration("heroes", [Hero])
     manager.apply_migrations()
+    # manager.generate_migration("teams2", [Hero, Team2])
+    # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
 

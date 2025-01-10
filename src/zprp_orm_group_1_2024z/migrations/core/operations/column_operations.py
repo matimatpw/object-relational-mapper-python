@@ -10,6 +10,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
     ForeignKeyConstraint,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
+from zprp_orm_group_1_2024z.migrations.core.operations.utils import get_field_info_migration_string
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
@@ -45,14 +46,9 @@ class AddColumnOperation(ColumnOperation):
     operation_type: OperationType = OperationType.CREATE
 
     def stringify_to_migration(self):
-        field_info = self.field_info
-        annotation_string: str = f"annotation={field_info.annotation.__name__}" if field_info.annotation else None
-        nullable_string: str = f"nullable={field_info.nullable}" if field_info.nullable else None
-        primary_key_string: str = f"primary_key={field_info.primary_key}" if field_info.primary_key else None
-
-        combined_field_info_string = ", ".join(s for s in [annotation_string, nullable_string, primary_key_string] if s is not None)
+        field_info_string: str = get_field_info_migration_string(self.field_info)
         return f"""AddColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
-    field_info=FieldInfo({combined_field_info_string}))"""
+    field_info={field_info_string})"""
 
 @dataclass(frozen=True)
 class DeleteColumnOperation(ColumnOperation):
@@ -73,11 +69,6 @@ class AlterColumnOperation(ColumnOperation):
     operation_type: OperationType = OperationType.ALTER
 
     def stringify_to_migration(self):
-        field_info = self.field_info
-        annotation_string: str = f"annotation={field_info.annotation.__name__}" if field_info.annotation else None
-        nullable_string: str = f"nullable={field_info.nullable}" if field_info.nullable else None
-        primary_key_string: str = f"primary_key={field_info.primary_key}" if field_info.primary_key else None
-
-        combined_field_info_string = ", ".join(s for s in [annotation_string, nullable_string, primary_key_string] if s is not None)
+        field_info_string: str = get_field_info_migration_string(self.field_info)
         return f"""AlterColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
-    field_info=FieldInfo({combined_field_info_string}))"""
+    field_info={field_info_string})"""

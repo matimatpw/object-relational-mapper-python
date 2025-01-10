@@ -26,8 +26,7 @@ class SchemaIntrospector:
         for table_name in all_tables:
             if table_name not in old_models_schema:
                 new_model: BaseModel = new_models_dict[table_name]
-                fields: list[FieldInfo] = [field_info for field_info in new_model.db_fields().items()]
-                apply_operations.append(CreateTableOperation(table_name, fields)) # READY
+                apply_operations.append(CreateTableOperation(table_name, new_model.db_fields())) # READY
             elif table_name in old_models_schema and table_name not in new_models_schema:
                 apply_operations.append(DropTableOperation(table_name)) # READY
             else:
