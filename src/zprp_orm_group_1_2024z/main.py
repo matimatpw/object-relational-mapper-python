@@ -40,6 +40,10 @@ class Team(BaseModel):
     id: int = Field(primary_key=True)
     field1: int = Field(default=12)
     field2: int = Field(unique=True)
+    field3: int = Field(unique=True)
+    field4: int = Field(unique=True)
+    field5: int = Field(unique=True)
+    field6: int = Field(unique=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
