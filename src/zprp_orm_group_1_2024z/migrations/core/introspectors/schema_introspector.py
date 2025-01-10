@@ -1,4 +1,5 @@
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, AlterColumnOperation, DeleteColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import CreateTableOperation, DropTableOperation
@@ -12,10 +13,10 @@ class SchemaIntrospector:
     def __init__(self, engine: BaseManagerInterface):
         self.engine = engine
 
-    def compare_models_schemas(self, new_models: list[BaseModel]):
+    def compare_models_schemas(self, project_state: ProjectState, new_models: list[BaseModel]):
         new_models_dict = {model.__tablename__: model for model in new_models}
 
-        old_models_schema = self.engine.get_tables_schemas()
+        old_models_schema = project_state.models
         new_models_schema = self._get_models_schema(new_models)
 
         apply_operations: list[Operation] = []
@@ -26,19 +27,19 @@ class SchemaIntrospector:
         for table_name in all_tables:
             if table_name not in old_models_schema:
                 new_model: BaseModel = new_models_dict[table_name]
-                apply_operations.append(CreateTableOperation(table_name, new_model.db_fields())) # READY
+                apply_operations.append(CreateTableOperation(table_name, new_model.db_fields()))
             elif table_name in old_models_schema and table_name not in new_models_schema:
-                apply_operations.append(DropTableOperation(table_name)) # READY
+                apply_operations.append(DropTableOperation(table_name))
             else:
                 old_columns = old_models_schema[table_name]
                 new_columns = new_models_schema[table_name]
                 all_columns = list(set(old_columns.keys()).union(new_columns.keys()))
                 for column_name in all_columns:
                     if column_name not in old_columns:
-                        new_column: FieldInfo = new_columns[column_name]
-                        apply_operations.append(AddColumnOperation(table_name, column_name, new_column)) # READY TODO tutaj chyba jeszcze field info podac trzeba czy nie? @Kacper
+                        new_column_field_info: FieldInfo = new_columns[column_name]
+                        apply_operations.append(AddColumnOperation(table_name, column_name, new_column_field_info))
                     elif column_name in old_columns and column_name not in new_columns:
-                        apply_operations.append(DeleteColumnOperation(table_name, column_name)) # READY
+                        apply_operations.append(DeleteColumnOperation(table_name, column_name))
 
                     else:
                         old_column: FieldInfo = old_columns[column_name]

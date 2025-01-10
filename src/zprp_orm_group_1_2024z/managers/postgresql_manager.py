@@ -176,46 +176,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             logging.info(f"Tables: {tables}")
             return [table_name[0] for table_name in tables]
 
-    def get_tables_schemas(self):
-        with self.connection.cursor() as cursor:
-            tables_schemas_converted = {}
-            get_schema_query = """
-                SELECT
-                    cols.table_name,
-                    cols.column_name,
-                    cols.data_type,
-                    cols.is_nullable,
-                    tc.constraint_type AS key_type
-                FROM
-                    information_schema.columns cols
-                LEFT JOIN
-                    information_schema.key_column_usage kcu
-                    ON cols.table_schema = kcu.table_schema
-                    AND cols.table_name = kcu.table_name
-                    AND cols.column_name = kcu.column_name
-                LEFT JOIN
-                    information_schema.table_constraints tc
-                    ON kcu.table_schema = tc.table_schema
-                    AND kcu.table_name = tc.table_name
-                    AND kcu.constraint_name = tc.constraint_name
-                WHERE
-                    cols.table_schema NOT IN ('pg_catalog', 'information_schema')
-                    AND cols.table_name != 'migration_log'
-                ORDER BY
-                    cols.table_name;
-            """
-            cursor.execute(get_schema_query)
-            columns_schemas = cursor.fetchall()
-            for column_schema in columns_schemas:
-                table_name, column_name, _, _, _ = column_schema
-                custom_column_schema: FieldInfo = convert_database_schema_to_field_info(self, column_schema)
-                if table_name not in tables_schemas_converted:
-                    tables_schemas_converted[table_name] = {column_name: custom_column_schema}
-                else:
-                    tables_schemas_converted[table_name][column_name] = custom_column_schema
-
-            return tables_schemas_converted
-
     def clear_tables(self, models):
         with self.connection.cursor() as cursor:
             for model in models:

@@ -19,14 +19,13 @@ class CreateTableOperation(TableOperation):
     fields: dict[str, FieldInfo]
 
     def stringify_to_migration(self) -> str:
-        fields_string: str = "[\n"
+        fields_string: str = "{\n"
         for index, (field_name, field_info) in enumerate(self.fields.items()):
-            fields_string += get_field_info_migration_string(field_name, field_info)
+            fields_string += f'"{field_name}": {get_field_info_migration_string(field_info)}'
             if index != len(self.fields):
                 fields_string += ",\n"
-        fields_string += "]"
+        fields_string += "}"
         return f"""CreateTableOperation(table_name="{self.table_name}", fields={fields_string})"""
-
 
 
 @dataclass(frozen=True)

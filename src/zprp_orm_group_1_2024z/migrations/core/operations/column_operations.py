@@ -46,7 +46,7 @@ class AddColumnOperation(ColumnOperation):
     operation_type: OperationType = OperationType.CREATE
 
     def stringify_to_migration(self):
-        field_info_string: str = get_field_info_migration_string(self.field_info)
+        field_info_string: str = get_field_info_migration_string(self.field_info.field_name, self.field_info)
         return f"""AddColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
     field_info={field_info_string})"""
 
@@ -69,6 +69,6 @@ class AlterColumnOperation(ColumnOperation):
     operation_type: OperationType = OperationType.ALTER
 
     def stringify_to_migration(self):
-        field_info_string: str = get_field_info_migration_string(self.field_info)
+        field_info_string: str = get_field_info_migration_string(self.field_info.field_name, self.field_info)
         return f"""AlterColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
     field_info={field_info_string})"""
