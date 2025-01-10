@@ -1,19 +1,16 @@
 from datetime import datetime
 import psycopg2
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
+from typing import Type, Optional, TypeVar, Generic, get_origin, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.managers.utils import (
-    convert_database_schema_to_field_info,
     get_column_decorators,
     get_model_primary_key,
 )
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 import logging
-from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import Translator
 from zprp_orm_group_1_2024z.migrations.core.generators.postgres.generator import PostgresGenerator
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -21,8 +18,8 @@ T = TypeVar("T", bound=BaseModel)
 class PostgreSQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.POSTGRESQL
-
     generator = PostgresGenerator()
+
 
     def __init__(self):
         pass

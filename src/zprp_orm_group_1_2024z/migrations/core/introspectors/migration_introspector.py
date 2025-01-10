@@ -54,12 +54,19 @@ class MigrationIntrospector:
 
 
 def combine_field_info(field_info: FieldInfo, changes: FieldInfo):
-    if changes.field_name is not None:
-        field_info.field_name = changes.field_name
-    if changes.annotation is not None:
+    field_info.field_name = changes.field_name
+    if changes.annotation is not None and changes.annotation != field_info.annotation:
         field_info.annotation = changes.annotation
-    if changes.nullable is not None:
+    if changes.nullable is not None and changes.nullable != field_info.nullable:
         field_info.nullable = changes.nullable
+    if changes.primary_key is not None and changes.primary_key != field_info.primary_key:
+        field_info.primary_key = changes.primary_key
+    if changes.foreign_key is not None and changes.foreign_key != field_info.foreign_key:
+        field_info.foreign_key = changes.foreign_key
+    if changes.ondelete is not None and changes.ondelete != field_info.ondelete:
+        field_info.ondelete = changes.ondelete
+    if changes.unique is not None and changes.unique != field_info.unique:
+        field_info.unique = changes.unique
 
     return field_info
 
