@@ -25,9 +25,13 @@ class ColumnOperation(Operation):
 
     column_name: str
 
-    def get_related_foreign_keys(self):
+    def get_related_foreign_keys(self, field_info: FieldInfo) -> list[ForeignKeyConstraint]:
         """Returns the foreign keys that are related to the column operation."""
-        return [c for c in self.table.__class__.relationship_fields()]
+        model_class = field_info.model if hasattr(self, 'field_info') else None
+        if model_class is None:
+            raise AttributeError("The field_info.model attribute is missing or not set.")
+
+        return [c for c in model_class.relationship_fields()]
 
     def stringify_to_migration(self) -> str:
         pass

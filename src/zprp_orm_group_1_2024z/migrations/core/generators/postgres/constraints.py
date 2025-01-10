@@ -1,14 +1,11 @@
 from typing import cast
-from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
-    BaseConstraintsTranslator,
-)
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseConstraintsTranslator
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     CheckConstraint,
     Constraint,
     ConstraintType,
     ForeignKeyConstraint,
 )
-from typing import cast
 
 
 class PostgresConstraintsTranslator(BaseConstraintsTranslator):
@@ -19,24 +16,39 @@ class PostgresConstraintsTranslator(BaseConstraintsTranslator):
         ConstraintType.FOREIGN_KEY: lambda constraint: PostgresConstraintsTranslator.translate_foreign_key_constraint(
             constraint
         ),
-        ConstraintType.CHECK: lambda constraint: PostgresConstraintsTranslator.translate_check_constraint(
-            constraint
-        ),
+        # ConstraintType.CHECK: lambda constraint: PostgresConstraintsTranslator.translate_check_constraint(
+        #     constraint
+        # ),
     }
 
     @staticmethod
     def translate_foreign_key_constraint(constraint: Constraint) -> str:
-        # it should be ensured that this constraint is of type ForeignKeyConstraint
+        """
+        Translates a foreign key constraint into PostgreSQL syntax.
+        It ensures that the constraint is of type ForeignKeyConstraint and then
+        returns the SQL representation.
+        """
         constraint = cast(ForeignKeyConstraint, constraint)
-        # return (
-        #     f"FOREIGN KEY ({', '.join(constraint.column_mapping.keys())}) REFERENCES"
-        #     f" {constraint.referenced_table} ({', '.join(constraint.column_mapping.values())})"
-        # )
-        pass
+
+        columns = ", ".join(constraint.column_mapping.keys())
+        referenced_columns = ", ".join(constraint.column_mapping.values())
+
+        foreign_key_sql = f"FOREIGN KEY ({columns}) REFERENCES {constraint.referenced_table} ({referenced_columns})"
+
+        if constraint.ondelete:
+            foreign_key_sql += f" ON DELETE {constraint.ondelete}"
+
+        print("SQL -> " ,foreign_key_sql)
+
+        return foreign_key_sql
 
     @staticmethod
     def translate_check_constraint(constraint: Constraint) -> str:
-        # it should be ensured that this constraint is of type CheckConstraint
-        # constraint = cast(CheckConstraint, constraint)
-        # return f"CHECK ({constraint.condition})"
-        pass
+        """
+        Translates a check constraint into PostgreSQL syntax.
+        It ensures that the constraint is of type CheckConstraint and then
+        returns the SQL representation.
+        """
+        constraint = cast(CheckConstraint, constraint)
+
+        return f"CHECK ({constraint.condition})"

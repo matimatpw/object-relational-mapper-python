@@ -37,7 +37,7 @@ class SchemaIntrospector:
                 for column_name in all_columns:
                     if column_name not in old_columns:
                         new_column: FieldInfo = new_columns[column_name]
-                        apply_operations.append(AddColumnOperation(table_name, column_name, new_column)) # READY
+                        apply_operations.append(AddColumnOperation(table_name, column_name, new_column)) # READY TODO tutaj chyba jeszcze field info podac trzeba czy nie? @Kacper
                     elif column_name in old_columns and column_name not in new_columns:
                         apply_operations.append(DeleteColumnOperation(table_name, column_name)) # READY
 
