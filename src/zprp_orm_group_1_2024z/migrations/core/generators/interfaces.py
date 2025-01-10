@@ -106,6 +106,27 @@ class BaseColumnTranslator(ABC):
             "ALTER TABLE employees DROP COLUMN department_id;"
         """
 
+    @staticmethod
+    @abstractmethod
+    def translate_alter_column_operation(operation: ColumnOperation) -> str:
+        """
+        Translates an `AlterColumnOperation` into a raw SQL statement in the dialect of a specific database (e.g., SQLite, PostgreSQL, MySQL).
+
+        This method should be implemented by specific database dialects, as each database has its own syntax for
+        altering a column in an existing table.
+
+        Args:
+            operation (AlterColumnOperation): An instance of `AlterColumnOperation` which contains the data for altering a column in a table.
+
+        Returns:
+            str: A raw SQL string that represents the `ALTER TABLE` statement to alter the column.
+            The returned SQL should follow the specific syntax of the target database dialect, such as SQLite or PostgreSQL.
+
+        Example:
+            For SQLite, the output could be:
+            "ALTER TABLE employees ALTER COLUMN department_id SET NOT NULL;"
+        """
+
 
 class BaseConstraintsTranslator(ABC):
     """
