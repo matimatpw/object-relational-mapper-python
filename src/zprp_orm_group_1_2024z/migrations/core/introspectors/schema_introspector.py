@@ -47,6 +47,7 @@ class SchemaIntrospector:
                         if field_info is not None:
                             operations.append(AlterColumnOperation(table_name, column_name, field_info))
 
+        operations.sort(key=lambda op: op.table_name)
         return operations
 
     def _get_differences_between_columns(self, old_column: FieldInfo, new_column: FieldInfo):
@@ -73,7 +74,8 @@ class SchemaIntrospector:
 
         if all(value is None for value in diff.values()):
             return None
-
+        if old_column.field_name == "field1":
+            print(diff["unique"], diff["nullable"])
         return FieldInfo(field_name=new_column.field_name, annotation=diff["annotation"], nullable=diff["nullable"], primary_key=diff["primary_key"],
                          foreign_key=diff["foreign_key"], ondelete=diff["ondelete"], unique=diff["unique"])
 

@@ -1,10 +1,10 @@
-import sys
 import pytest
+import shutil
+import os
 from tests.utils import (
     MY_SQL_DB_SETTINGS,
     POSTGRESQL_DB_SETTINGS,
     SQLITE_DB_SETTINGS,
-    Player,
     Hero,
     Person,
     Team,
@@ -99,11 +99,11 @@ def input_data(request):
         pytest.param(PARAM_POSTGRESQL, id="PostgreSQL Migration Manager"),
     ]
 )
-def manager(request, tmp_path):
+def manager(request):
+    test_migrations_path: str = "tests/migrations/test_migrations"
     engine_type = ENGINE_SETTINGS.get(request.param)
     engine = create_engine(*engine_type)
-    manager = MigrationManager(engine, str(tmp_path))
-    if str(tmp_path) not in sys.path:
-        sys.path.append(str(tmp_path))
-
+    manager = MigrationManager(engine, test_migrations_path)
     yield manager
+    if os.path.exists(test_migrations_path):
+        shutil.rmtree(test_migrations_path)

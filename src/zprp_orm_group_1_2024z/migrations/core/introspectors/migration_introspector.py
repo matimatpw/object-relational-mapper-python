@@ -1,5 +1,4 @@
-
-import importlib
+from pydoc import importfile
 from typing import List
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
@@ -19,7 +18,7 @@ class MigrationIntrospector:
         state: ProjectState = ProjectState()
 
         for migration_file in migration_files:
-            module = importlib.import_module(f"{self.migration_folder}.{migration_file}")
+            module = importfile(f"{self.migration_folder}/{migration_file}.py")
             migration: BaseMigration = module.Migration()
             operations: list[Operation] = migration.operations_up
 
