@@ -1,12 +1,7 @@
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import enum
-from typing import Any, Optional
-from typing import TypeVar, Generic
 
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
-    CheckConstraint,
-    Constraint,
     ForeignKeyConstraint,
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation

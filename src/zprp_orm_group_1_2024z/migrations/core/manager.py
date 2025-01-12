@@ -1,5 +1,6 @@
 import importlib
 import os
+from time import sleep
 from typing import List
 
 from zprp_orm_group_1_2024z.migrations.core.introspectors.migration_introspector import MigrationIntrospector
@@ -11,6 +12,7 @@ from zprp_orm_group_1_2024z.migrations.core.models.migration_model import Migrat
 from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
 from zprp_orm_group_1_2024z.migrations.core.migration_generation import MigrationGenerator
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class MigrationManager:
@@ -80,19 +82,21 @@ class MigrationManager:
         sequential_number = str(self._get_next_migration_number()).zfill(3)
         filename = f"{sequential_number}_{migration_name}.py"
         path = os.path.join(self.migration_folder, filename)
-
         os.makedirs(self.migration_folder, exist_ok=True)
 
         project_state: ProjectState = self.migration_introspector.get_project_state_schema(self._load_migration_files())
-        
+        print(project_state.models)
         operations_up, operations_down = self.schema_introspector.compare_models_schemas(project_state, new_models)
 
+        operations_up, operations_down = self.schema_introspector.get_operations(project_state, new_models)
         migration_file: str = self.migration_generator.generate_migration_file(operations_up, operations_down)
 
         with open(path, "w") as f:
             f.write(migration_file)
             f.flush()
             os.fsync(f.fileno())
+
+        sleep(0.5) # Added to ensure correct working of os getting files
 
 
     def _load_migration_files(self) -> List[str]:
