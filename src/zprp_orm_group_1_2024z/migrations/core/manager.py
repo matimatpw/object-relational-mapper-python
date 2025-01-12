@@ -38,7 +38,7 @@ class MigrationManager:
                 print(f"Applied migration: {migration_file}")
 
 
-    def rollback_migration(self, migration_name: str):
+    def rollback_migration(self, migration_name: str = None):
         """Rollback migration
 
         Args:
@@ -49,7 +49,7 @@ class MigrationManager:
             print("No migrations to roll back.")
             return
 
-        migration_to_rollback_to_index: str = applied.index(migration_name)
+        migration_to_rollback_to_index: str = applied.index(migration_name) if migration_name else len(applied) - 1
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]
@@ -71,6 +71,8 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
+        new_models = [model for model in new_models if model.__tablename__ != "migration_log"]
+
         if self.if_migration_file_with_same_name_exists(migration_name):
             print(f"Migration {migration_name} already exists")
             return
@@ -82,10 +84,9 @@ class MigrationManager:
         os.makedirs(self.migration_folder, exist_ok=True)
 
         project_state: ProjectState = self.migration_introspector.get_project_state_schema(self._load_migration_files())
-        print(project_state.models)
+        
         operations_up, operations_down = self.schema_introspector.compare_models_schemas(project_state, new_models)
 
-        print(operations_up)
         migration_file: str = self.migration_generator.generate_migration_file(operations_up, operations_down)
 
         with open(path, "w") as f:
