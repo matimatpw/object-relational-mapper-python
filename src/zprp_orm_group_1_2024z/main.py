@@ -43,7 +43,6 @@ class Team2(BaseModel):
     field_added: str = Field(unique=True, default="testttt", nullable=False)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
-
 class Team3(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
@@ -72,7 +71,7 @@ def main():
 
     manager = MigrationManager(postgresql_engine, "migrations")
     # manager.generate_migration("all", BaseModel.subclasses)
-    # manager.generate_migration("teams2", [Team])
+    manager.generate_migration("teams2", [Team2])
     manager.generate_migration("teams3", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
     manager.apply_migrations()

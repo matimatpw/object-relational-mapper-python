@@ -38,10 +38,10 @@ def load_base_model_classes():
     Dynamically import all Python files in a folder to ensure BaseModel subclasses are loaded.
     """
     models_directory = os.getenv(
-        "MODELS_DIRECTORY",
+        "MODELS_DIRECTORYY",
         "tests/test_models"
     )
-    print(models_directory)
+
     base_dir = pathlib.Path(models_directory)
 
     for file in base_dir.rglob("*.py"):

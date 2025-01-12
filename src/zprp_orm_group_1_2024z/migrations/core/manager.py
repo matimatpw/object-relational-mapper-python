@@ -1,7 +1,7 @@
-import importlib
 import os
 from time import sleep
 from typing import List
+from pydoc import importfile
 
 from zprp_orm_group_1_2024z.migrations.core.introspectors.migration_introspector import MigrationIntrospector
 from zprp_orm_group_1_2024z.migrations.core.introspectors.schema_introspector import SchemaIntrospector
@@ -32,7 +32,7 @@ class MigrationManager:
 
         for migration_file in migration_files:
             if migration_file not in applied:
-                module = importlib.import_module(f"{self.migration_folder}.{migration_file}")
+                module = importfile(f"{self.migration_folder}/{migration_file}.py")
                 migration: BaseMigration = module.Migration()
                 migration.up(self.engine)
                 MigrationLog.record_migration(self.engine, migration_file)
@@ -54,8 +54,8 @@ class MigrationManager:
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]
-            module = importlib.import_module(f"{self.migration_folder}.{last_migration}")
-            migration = module.Migration()
+            module = importfile(f"{self.migration_folder}/{last_migration}.py")
+            migration: BaseMigration = module.Migration()
             migration.down(self.engine)
             migration_model: MigrationLogModel = MigrationLogModel(migration_name=last_migration)
             self.engine.delete_one(migration_model, obj_field="migration_name", obj_value=last_migration)
