@@ -88,8 +88,4 @@ class BaseManagerInterface(ABC):
     def get_sql_type(python_type: Type) -> str:
         """Convert a Python type to an SQL type."""
         pass
-
-    @abstractmethod
-    def get_python_type(sql_type: str) -> Type:
-        """Converts sql type to Python type"""
-        pass
+    

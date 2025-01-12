@@ -64,7 +64,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         return f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;"
 
     @staticmethod
-    def translate_alter_column_operation(operation: AlterColumnOperation) -> str:
+    def translate_alter_column_operation(operation: AlterColumnOperation) -> list[str]:
         column_name = operation.column_name
         field_info = operation.field_info
         _, col_type = _translate_column_definition(

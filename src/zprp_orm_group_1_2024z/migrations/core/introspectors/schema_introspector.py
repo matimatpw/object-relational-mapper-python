@@ -1,4 +1,3 @@
-from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, AlterColumnOperation, DeleteColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
@@ -8,10 +7,9 @@ from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class SchemaIntrospector:
-    engine: BaseManagerInterface = None
 
-    def __init__(self, engine: BaseManagerInterface):
-        self.engine = engine
+    def __init__(self):
+        pass
 
     def get_operations(self, project_state: ProjectState, new_models: list[BaseModel]):
         old_models_schema = project_state.models
