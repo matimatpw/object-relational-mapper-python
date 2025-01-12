@@ -1,8 +1,3 @@
-
-
-
-
-from abc import ABC
 from dataclasses import dataclass
 
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
@@ -32,4 +27,4 @@ class CreateTableOperation(TableOperation):
 class DropTableOperation(TableOperation):
 
     def stringify_to_migration(self) -> str:
-        return f"""DropTableOperation(table_name={self.table_name})"""
+        return f"""DropTableOperation(table_name="{self.table_name}")"""

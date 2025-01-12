@@ -4,10 +4,13 @@ import sys
 import os
 import importlib.util
 import pathlib
+from dotenv import load_dotenv
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 
+
+load_dotenv()
 
 POSTGRESQL_DB_SETTINGS = {
     "host": os.getenv("POSTGRESQL_HOST", "127.0.0.1"),
@@ -37,7 +40,7 @@ def load_base_model_classes():
         "MODELS_DIRECTORY",
         "tests/test_models"
     )
-
+    print(models_directory)
     base_dir = pathlib.Path(models_directory)
 
     for file in base_dir.rglob("*.py"):
