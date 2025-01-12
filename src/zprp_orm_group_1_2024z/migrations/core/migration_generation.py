@@ -10,6 +10,8 @@ class MigrationGenerator:
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.migrations.core.operations import *
+from datetime import datetime
+
 
 class Migration(BaseMigration):
     operations_up = {operations_up_string}

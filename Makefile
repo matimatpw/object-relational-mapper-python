@@ -1,4 +1,4 @@
-.PHONY: test, start, install_v, install, uncache, lock, db, add, activate, connect_postgresql, connect_mysql, format
+.PHONY: test, start, orm, install_v, install, uncache, lock, db, add, activate, connect_postgresql, connect_mysql, format
 
 test:
 	# Runs pytest for the specified file
@@ -11,6 +11,10 @@ test_cov:
 start:
 	# Runs the main Python script
 	pdm run python src/zprp_orm_group_1_2024z/main.py
+
+orm:
+	# Runs the migration orm
+	pdm run python src/zprp_orm_group_1_2024z/scripts/orm.py ${op} ${database}
 
 install_v:
 	# Installs the required dependencies with verbose and

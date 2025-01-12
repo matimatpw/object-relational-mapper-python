@@ -10,8 +10,13 @@ class BaseMigration:
     def up(self, engine: BaseManagerInterface):
         sql_statements: list[str] = []
         for operation in self.operations_up:
-            sql_statements.append(engine.generator.translate_operation_to_SQL(operation))
-            print("SQL_STATEMENTS -> " ,sql_statements)
+            result_generation: str | list[str] = engine.generator.translate_operation_to_SQL(operation)
+            if isinstance(result_generation, list):
+                for statement in result_generation:
+                    sql_statements.append(statement)
+            else:
+                sql_statements.append(result_generation)
+        print("SQL_STATEMENTS -> " ,sql_statements)
         with Session(engine) as session:
             for statement in sql_statements:
                 session.exec(statement)
@@ -20,7 +25,12 @@ class BaseMigration:
     def down(self, engine: BaseManagerInterface):
         sql_statements: list[str] = []
         for operation in self.operations_down:
-            sql_statements.append(engine.generator.translate_operation_to_SQL(operation))
+            result_generation: str | list[str] = engine.generator.translate_operation_to_SQL(operation)
+            if isinstance(result_generation, list):
+                for statement in result_generation:
+                    sql_statements.append(statement)
+            else:
+                sql_statements.append(result_generation)
         with Session(engine) as session:
             for statement in sql_statements:
                 session.exec(statement)

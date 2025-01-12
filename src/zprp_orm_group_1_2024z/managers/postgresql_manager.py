@@ -219,15 +219,3 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")
-
-    def get_python_type(self, sql_type: str) -> Type:
-        """Converts sql type to Python type"""
-        mapping = {
-            "INTEGER": int,
-            "TEXT": str,
-            "REAL": float,
-            "BOOLEAN": bool,
-            "JSON": dict,
-            "TIMESTAMP DEFAULT CURRENT_TIMESTAMP": datetime
-        }
-        return mapping.get(sql_type)

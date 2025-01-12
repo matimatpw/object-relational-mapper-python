@@ -12,7 +12,6 @@ from zprp_orm_group_1_2024z.migrations.core.models.migration_model import Migrat
 from zprp_orm_group_1_2024z.migrations.core.migration_log import MigrationLog
 from zprp_orm_group_1_2024z.migrations.core.migration_generation import MigrationGenerator
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class MigrationManager:
@@ -21,7 +20,7 @@ class MigrationManager:
         self.migration_folder = migration_folder_name
         self.migration_generator = MigrationGenerator()
         self.migration_introspector = MigrationIntrospector(migration_folder_name)
-        self.schema_introspector = SchemaIntrospector(engine)
+        self.schema_introspector = SchemaIntrospector()
         MigrationLog.initialize_log_table(engine)
 
     def apply_migrations(self):
@@ -40,7 +39,7 @@ class MigrationManager:
                 print(f"Applied migration: {migration_file}")
 
 
-    def rollback_migration(self, migration_name: str):
+    def rollback_migration(self, migration_name: str = None):
         """Rollback migration
 
         Args:
@@ -51,14 +50,13 @@ class MigrationManager:
             print("No migrations to roll back.")
             return
 
-        migration_to_rollback_to_index: str = applied.index(migration_name)
+        migration_to_rollback_to_index: str = applied.index(migration_name) if migration_name else len(applied) - 1
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]
             module = importlib.import_module(f"{self.migration_folder}.{last_migration}")
             migration = module.Migration()
             migration.down(self.engine)
-            print(last_migration)
             migration_model: MigrationLogModel = MigrationLogModel(migration_name=last_migration)
             self.engine.delete_one(migration_model, obj_field="migration_name", obj_value=last_migration)
             print(f"Rolled back migration: {last_migration}")
@@ -73,6 +71,8 @@ class MigrationManager:
             name (str): The name of the migration.
             models (Optional[list]): A list of models for generating SQL.
         """
+        new_models = [model for model in new_models if model.__tablename__ != "migration_log"]
+
         if self.if_migration_file_with_same_name_exists(migration_name):
             print(f"Migration {migration_name} already exists")
             return
@@ -83,6 +83,7 @@ class MigrationManager:
         os.makedirs(self.migration_folder, exist_ok=True)
 
         project_state: ProjectState = self.migration_introspector.get_project_state_schema(self._load_migration_files())
+        operations_up, operations_down = self.schema_introspector.get_operations(project_state, new_models)
 
         operations_up, operations_down = self.schema_introspector.get_operations(project_state, new_models)
         migration_file: str = self.migration_generator.generate_migration_file(operations_up, operations_down)

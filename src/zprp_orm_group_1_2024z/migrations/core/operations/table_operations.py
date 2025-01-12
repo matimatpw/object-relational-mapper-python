@@ -1,8 +1,3 @@
-
-
-
-
-from abc import ABC
 from dataclasses import dataclass
 
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
