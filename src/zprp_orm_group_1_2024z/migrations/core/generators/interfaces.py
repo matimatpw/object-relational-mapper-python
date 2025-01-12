@@ -14,6 +14,11 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
 )
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
 
+from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
+    CreateTableOperation,
+    DropTableOperation,
+    TableOperation,
+)
 
 class UnsupportedConstraintError(TypeError):
     """Error thrown when constraint that doenst exists is used"""
@@ -27,6 +32,7 @@ class Translator(ABC):
 
     ColumnTranslator: Type["BaseColumnTranslator"]
     ConstraintTranslator: Type["BaseConstraintsTranslator"]
+    TableTranslator: Type["BaseTableTranslator"]
 
     def translate_operation_to_SQL(self, operation: Operation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
@@ -198,5 +204,62 @@ class BaseConstraintsTranslator(ABC):
 
         Returns:
             str: The raw SQL string representation of the check constraint.
+        """
+        pass
+
+
+class BaseTableTranslator(ABC):
+    """
+    An abstract base class for translating table operations into SQL statements.
+
+    Subclasses of this class should provide specific implementations for translating
+    different types of table operations (e.g., CREATE TABLE, DROP TABLE) into
+    raw SQL strings for a specific database dialect.
+
+    IMPORTANT: method "translate" is based on translation_map, each concrete implementation
+    should attach their methods to translation_map.
+    """
+
+    translation_map: Dict[Type[TableOperation], Callable[[TableOperation], str]] = {}
+
+    @classmethod
+    def translate(cls, operation: TableOperation) -> str:
+        """
+        Translate a table operation using the translation_map defined
+        by the inheriting class.
+        """
+        translator_function = cls.translation_map.get(type(operation))
+
+        if not translator_function:
+            raise UnsupportedColumnOperationError(
+                f"Unsupported table operation type: {type(operation).__name__}"
+            )
+        return translator_function(operation)
+
+    @staticmethod
+    @abstractmethod
+    def translate_create_table_operation(operation: CreateTableOperation) -> str:
+        """
+        Abstract method to translate a CreateTableOperation into SQL.
+
+        Args:
+            operation (CreateTableOperation): The create table operation to translate.
+
+        Returns:
+            str: The SQL string.
+        """
+        pass
+
+    @staticmethod
+    @abstractmethod
+    def translate_drop_table_operation(operation: DropTableOperation) -> str:
+        """
+        Abstract method to translate a DropTableOperation into SQL.
+
+        Args:
+            operation (DropTableOperation): The drop table operation to translate.
+
+        Returns:
+            str: The SQL string.
         """
         pass

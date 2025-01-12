@@ -75,7 +75,7 @@ def main():
     manager.generate_migration("teams2", [Hero, Team2])
     manager.generate_migration("teams3", [Hero, Team2])
     manager.generate_migration("teams4", [Hero, Team3])
-    # manager.apply_migrations()
+    manager.apply_migrations()
     # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
