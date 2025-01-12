@@ -21,15 +21,16 @@ class ColumnOperation(Operation):
 
     column_name: str
 
-    def get_related_foreign_keys(self, field_info: FieldInfo) -> list[ForeignKeyConstraint]:
-        print("field_info.model -> ", field_info)
-        """Returns the foreign keys that are related to the column operation."""
-        return None # uncomment cause ths does not work yet.
-        model_class = field_info.model if hasattr(self, 'field_info') else None
-        if model_class is None:
-            raise AttributeError("The field_info.model attribute is missing or not set.")
+    def get_related_foreign_keys(self, field_info) -> list[str]:
+        foreign_keys = []
 
-        return [c for c in model_class.relationship_fields()]
+        if field_info.foreign_key:
+            table_name, column_name = field_info.foreign_key.split(".")
+            on_delete = field_info.ondelete if field_info.ondelete else "CASCADE"
+
+            foreign_keys.append(f"REFERENCES {table_name}({column_name}) ON DELETE {on_delete}")
+
+        return foreign_keys
 
     def stringify_to_migration(self) -> str:
         pass

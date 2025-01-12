@@ -32,15 +32,15 @@ class Team(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: int = Field(default=12)
-    field2: str = Field(unique=True)
+    field2: str = Field(unique=False, default="test", nullable=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
 class Team2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: str = Field(default="test", unique=True)
-    field_added: str = Field(unique=True)
+    field1: int = Field(unique=True, nullable=False)
+    field_added: str = Field(unique=True, default="testttt", nullable=False)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -71,11 +71,11 @@ def main():
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
     manager = MigrationManager(postgresql_engine, "migrations")
-    manager.generate_migration("all", BaseModel.subclasses)
-    # manager.generate_migration("teams2", [Hero, Team2])
-    # manager.generate_migration("teams3", [Hero, Team2])
+    # manager.generate_migration("all", BaseModel.subclasses)
+    # manager.generate_migration("teams2", [Team])
+    manager.generate_migration("teams3", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
-    # manager.apply_migrations()
+    manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
 
