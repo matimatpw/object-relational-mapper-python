@@ -36,7 +36,14 @@ class Translator(ABC):
 
     def translate_operation_to_SQL(self, operation: Operation) -> str:
         """Translate operation object to SQL string in a specific dialect"""
-        return self.ColumnTranslator.translate(operation)
+        if isinstance(operation, ColumnOperation):
+            return self.ColumnTranslator.translate(operation)
+        elif isinstance(operation, Constraint):
+            return self.ConstraintTranslator.translate(operation)
+        elif isinstance(operation, TableOperation):
+            return self.TableTranslator.translate(operation)
+        else:
+            raise TypeError(f"Unsupported operation type: {type(operation).__name__}")
 
 
 class BaseColumnTranslator(ABC):
@@ -62,6 +69,7 @@ class BaseColumnTranslator(ABC):
         """
         # TODO: check if it takes the child's map
         translator_function = cls.translation_map.get(operation.operation_type)
+        print("translation func: ", str(translator_function.__qualname__))
 
         if not translator_function:
             raise UnsupportedColumnOperationError(
