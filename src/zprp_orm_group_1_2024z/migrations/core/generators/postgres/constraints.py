@@ -22,24 +22,14 @@ class PostgresConstraintsTranslator(BaseConstraintsTranslator):
         Takes the foreign key information (in the form of a string such as "referenced_table.referenced_column")
         and returns the appropriate SQL string.
         """
-        # Split the foreign key info to get the referenced table and column
         referenced_table, referenced_column = foreign_key_info.split(".")
 
-        # Base SQL for the foreign key constraint
         foreign_key_sql = f"FOREIGN KEY ({referenced_column}) REFERENCES {referenced_table} ({referenced_column})"
 
-        # Add ON DELETE clause if specified
         if fi_ondelete:
             foreign_key_sql += f" ON DELETE {fi_ondelete.upper()}"
 
         return foreign_key_sql
 
 
-    @staticmethod
-    def translate_check_constraint(constraint: Constraint) -> str:
-        """
-        Translates a check constraint into PostgreSQL syntax.
-        It ensures that the constraint is of type CheckConstraint and then
-        returns the SQL representation.
-        """
-        pass
+

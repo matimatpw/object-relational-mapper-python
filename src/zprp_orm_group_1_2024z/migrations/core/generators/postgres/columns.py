@@ -64,21 +64,19 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         return f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;"
 
     @staticmethod
-    def translate_alter_column_operation(operation: AlterColumnOperation) -> str:
+    def translate_alter_column_operation(operation: AlterColumnOperation) -> list[str]:
         column_name = operation.column_name
         field_info = operation.field_info
         _, col_type = _translate_column_definition(
             field_info,
-            operation.get_related_foreign_keys(field_info) ,#here hehehehehhehee returns None
+            operation.get_related_foreign_keys(field_info) ,
             column_name
         )
 
         print("SQL -> " ,f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type};")
-        # PostgreSQL alter column syntax for type change, constraint additions, etc.
         return f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};"
 
 
-# Helper Functions for PostgreSQL
 
 def _translate_column_definition(
     field_info, col_constraints: list[Constraint], col_name: str
