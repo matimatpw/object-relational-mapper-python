@@ -1,5 +1,3 @@
-from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
-from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseTableTranslator
 
 from zprp_orm_group_1_2024z.migrations.core.generators.postgres.constraints import PostgresConstraintsTranslator
@@ -41,7 +39,7 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
             columns_definitions.append(col_def)
 
             if field_info.foreign_key:
-                foreign_key_constraint = PostgresConstraintsTranslator.translate_foreign_key_constraint(field_info.foreign_key, field_info.ondelete)
+                foreign_key_constraint = PostgresConstraintsTranslator.translate_foreign_key_constraint(field_info)
                 foreign_keys.append(foreign_key_constraint)
 
         if primary_keys:
@@ -51,7 +49,6 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
 
         raw_sql = f"CREATE TABLE {operation.table_name} ({full_table_definition});"
 
-        print(f"SQL -> {raw_sql}")
 
         return raw_sql
 
@@ -60,7 +57,6 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
     @staticmethod
     def translate_drop_table_operation(operation: DropTableOperation) -> str:
         raw_sql = f"DROP TABLE {operation.table_name};"
-        print(f"SQL -> {raw_sql}")
         return raw_sql
 
 

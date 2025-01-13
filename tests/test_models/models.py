@@ -39,3 +39,10 @@ class DependentOnDependentHero(BaseModel):
     field1: str = Field(default="test")
     field3_added: str = Field(unique=True)
     team_id: int = Field(foreign_key="dependent_hero.id", ondelete="CASCADE")
+
+
+class Country(BaseModel):
+    __tablename__ = "countries"
+    id: int = Field(primary_key=True)
+    field1: int = Field(default=12)
+    field_foreign: int = Field(nullable=False)

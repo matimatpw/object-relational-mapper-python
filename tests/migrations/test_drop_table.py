@@ -1,6 +1,7 @@
 import pytest
 from pydoc import importfile
 
+from tests.migrations.utils import assert_database_state_with_migration_files
 from tests.test_models.models import Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
@@ -24,6 +25,12 @@ def test_drop_table_default(manager: MigrationManager):
 
         team_creation_op_down = migration.operations_down[0]
         assert isinstance(team_creation_op_down, CreateTableOperation)
-        assert team_creation_op_down.table_name == "heroes"
-        assert len(team_creation_op_down.fields.items()) == 5
+        assert team_creation_op_down.table_name == "teams"
+        assert len(team_creation_op_down.fields.items()) == 3
+
+        manager.apply_migrations()
+        assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)
 

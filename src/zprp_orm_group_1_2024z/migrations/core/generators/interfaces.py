@@ -69,13 +69,11 @@ class BaseColumnTranslator(ABC):
         """
         # TODO: check if it takes the child's map
         translator_function = cls.translation_map.get(operation.operation_type)
-        print("translation func: ", str(translator_function.__qualname__))
 
         if not translator_function:
             raise UnsupportedColumnOperationError(
                 f"Unsupported operation type: {operation.operation_type}"
             )
-        print("calling func: " , translator_function.__name__)
         return translator_function(operation)
 
     @staticmethod

@@ -16,10 +16,10 @@ class BaseMigration:
                     sql_statements.append(statement)
             else:
                 sql_statements.append(result_generation)
-        print("SQL_STATEMENTS -> " ,sql_statements)
         with Session(engine) as session:
             for statement in sql_statements:
                 session.exec(statement)
+                session.commit()
 
 
     def down(self, engine: BaseManagerInterface):
@@ -34,3 +34,4 @@ class BaseMigration:
         with Session(engine) as session:
             for statement in sql_statements:
                 session.exec(statement)
+                session.commit()

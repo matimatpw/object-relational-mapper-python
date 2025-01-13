@@ -105,5 +105,6 @@ def manager(request):
     engine = create_engine(*engine_type)
     manager = MigrationManager(engine, test_migrations_path)
     yield manager
+    engine.clear_tables(BaseModel.subclasses)
     if os.path.exists(test_migrations_path):
         shutil.rmtree(test_migrations_path)
