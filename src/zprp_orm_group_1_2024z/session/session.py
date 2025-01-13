@@ -11,21 +11,14 @@ class Session:
         self.engine = engine
         self.connection = None
 
-        self._identy_map = []
-
     def __enter__(self):
         if self.engine.connection is None:
             raise ValueError(
-                "use set_connection() on eninge first in order to use Session"
+                "Use set_connection() on engine first in order to use Session"
             )
         self.connection = self.engine.connection
         self._start_transaction()
         return self
-
-    def _remove_conn_from_identies(self):
-        for identy in self._identy_map:
-            if getattr(identy, "_sa_conn", None) is not None:
-                delattr(identy, "_sa_conn")
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         try:
@@ -34,7 +27,6 @@ class Session:
             else:
                 self.connection.rollback()
         finally:
-            self._remove_conn_from_identies()
             pass
 
     def insert(self, model_instance):
@@ -42,8 +34,7 @@ class Session:
         Insert the model instance, resolving relationships recursively
         and delegating actual insertion to the engine.
         """
-
-        self._identy_map.append(model_instance)
+        # self.connection.get_transaction_status()
         model_instance._sa_conn = self
 
         relationships = model_instance.relationship_fields()
@@ -69,13 +60,6 @@ class Session:
         model_instance._sa_conn = self
 
         return model_instance
-
-    def _clear_instance_attributes(self, model_instance):
-        model_instance.__dict__.clear()
-
-    def _refresh_instance_with_db_data(self, model_instance, db_instance):
-        for field_name, value in dict(db_instance).items():
-            setattr(model_instance, field_name, value)
 
     def select(self, model: BaseModel):
         return self.engine.select(model)
@@ -127,3 +111,10 @@ class Session:
         Starts a transaction explicitly for PostgreSQL. SQLite3 handles this automatically.
         """
         self.connection.cursor().execute("BEGIN")
+
+    def _clear_instance_attributes(self, model_instance):
+        model_instance.__dict__.clear()
+
+    def _refresh_instance_with_db_data(self, model_instance, db_instance):
+        for field_name, value in dict(db_instance).items():
+            setattr(model_instance, field_name, value)

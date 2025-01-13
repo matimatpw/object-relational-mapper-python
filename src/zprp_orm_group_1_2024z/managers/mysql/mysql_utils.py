@@ -1,8 +1,24 @@
 from datetime import datetime
 from typing import Type, get_origin
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class MySqlUtils:
+
+    @staticmethod
+    def get_column_decorators(field_info: FieldInfo):
+        column_decorators: str = ""
+
+        if field_info.primary_key:
+            column_decorators += " PRIMARY KEY"
+            if not field_info.foreign_key:
+                column_decorators += " AUTO_INCREMENT"
+        if field_info.foreign_key:
+            pass
+        if field_info.unique:
+            column_decorators += " UNIQUE"
+
+        return column_decorators
 
     @staticmethod
     def get_sql_type(python_type: Type) -> str:

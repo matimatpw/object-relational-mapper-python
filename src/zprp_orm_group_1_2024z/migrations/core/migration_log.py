@@ -9,6 +9,7 @@ from datetime import datetime
 
 
 class MigrationLog:
+    
     @staticmethod
     def initialize_log_table(engine: BaseManagerInterface):
         """Ensure the migration log table exists."""

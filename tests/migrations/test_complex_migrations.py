@@ -1,4 +1,5 @@
 import pytest
+from datetime import datetime
 from pydoc import importfile
 
 from tests.migrations.utils import assert_database_state_with_migration_files
@@ -6,7 +7,7 @@ from tests.test_models.models import Country, Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
-from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AlterColumnOperation
+from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import CreateTableOperation
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
@@ -25,6 +26,7 @@ class CountryModified(BaseModel):
     id: int = Field(primary_key=True)
     field1: int | None = Field(default=12, nullable=True)
     field_foreign: int = Field(nullable=False, foreign_key="heroes.id", ondelete="CASCADE")
+    field_date: datetime = Field()
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -42,10 +44,9 @@ def test_multiple_migrations(manager: MigrationManager):
         manager.generate_migration("all2", [Hero, CountryModified, TeamModified])
         module = importfile(f"{manager.migration_folder}/002_all2.py")
         migration: BaseMigration = module.Migration()
-        # print(migration.operations_up)
-        assert len(migration.operations_up) == 3
-        assert len(migration.operations_down) == 3
-        assert isinstance(migration.operations_up[0], AlterColumnOperation)
+        assert len(migration.operations_up) == 4
+        assert len(migration.operations_down) == 4
+        assert isinstance(migration.operations_up[0], AddColumnOperation)
 
         manager.generate_migration("all3", [Hero, CountryModified, TeamModified])
         module = importfile(f"{manager.migration_folder}/003_all3.py")

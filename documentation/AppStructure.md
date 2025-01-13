@@ -74,7 +74,7 @@ Key responsibilities:
 - Handle database session management.
 - Manage transactions and queries during CRUD operations execution.
 
-### MigrationsManager
+### MigrationManager
 
 The `MigrationsManager` is the central component for managing migrations throughout the project. It interacts with the migration history and coordinates with the other classes involved in migration generation and execution.
 
@@ -140,4 +140,4 @@ Key responsibilities:
 
 ## Conclusion
 
-The classes in this project structure form the foundation for database migration management and operations. By separating concerns into different components such as model definitions, migration generation, introspection, and SQL translation, the project achieves modularity, reusability, and maintainability. 
+The classes in this project structure form the foundation for database migration management and operations. By separating concerns into different components such as model definitions, migration generation, introspection, and SQL translation, the project achieves modularity, reusability, and maintainability.

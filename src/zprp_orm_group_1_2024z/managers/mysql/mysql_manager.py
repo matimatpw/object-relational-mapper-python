@@ -1,6 +1,7 @@
 import pymysql
 from typing import Any, Optional, TypeVar, Generic
 import pymysql.cursors
+import logging
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.mysql.mysql_utils import MySqlUtils
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
@@ -10,8 +11,6 @@ from zprp_orm_group_1_2024z.managers.utils import (
     get_column_decorators,
     get_model_primary_key,
 )
-import logging
-
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 

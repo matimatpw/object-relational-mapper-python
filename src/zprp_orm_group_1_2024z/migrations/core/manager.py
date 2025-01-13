@@ -26,8 +26,8 @@ class MigrationManager:
     def __init__(self, engine: BaseManagerInterface, migration_folder_name: str):
         self.engine = engine
         self.migration_folder = migration_folder_name
-        self.migration_generator = MigrationGenerator()
         self.migration_introspector = MigrationIntrospector(migration_folder_name)
+        self.migration_generator = MigrationGenerator()
         self.schema_introspector = SchemaIntrospector()
         MigrationLog.initialize_log_table(engine)
 
