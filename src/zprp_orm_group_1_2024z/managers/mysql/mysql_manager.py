@@ -1,5 +1,5 @@
 import pymysql
-from typing import Any, Optional, TypeVar, Generic
+from typing import Any, Optional, TypeVar, Generic, Union
 import pymysql.cursors
 import logging
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
@@ -12,7 +12,7 @@ from zprp_orm_group_1_2024z.managers.utils import (
     get_model_primary_key,
 )
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
-
+from zprp_orm_group_1_2024z.migrations.core.generators.mysql.generator import MySQLGenerator
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -21,6 +21,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.MYSQL
     utils = MySqlUtils()
+    generator = MySQLGenerator()
 
     def __init__(self):
         pass
@@ -147,7 +148,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             return cursor.rowcount > 0
 
     def delete_one(
-        self, model: BaseModel, obj_id: Any, obj_field=None, obj_value=None
+        self, model: BaseModel, obj_id: Any=None, obj_field=None, obj_value=None
     ) -> bool:
         """Deletes a record from the given model's table by ID."""
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s"
@@ -217,13 +218,27 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                     cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__}")
             self.connection.commit()
 
-    def exec(self, select: Select):
-        """Executes a given SQL statement."""
+    def exec(self, statement: Union[Select, str]):
+        """
+        Executes a given SQL statement.
+        """
+        sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            cursor.execute(select.statement)
-            rows = cursor.fetchall()
-            result = []
-            for row in rows:
-                row_dict = {**row}
-                result.append(row_dict)
-            return result
+            print(sql_statement)
+            cursor.execute(sql_statement)
+
+            if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
+                rows = cursor.fetchall()
+
+                print("Rows fetched:", rows)
+                if rows and isinstance(rows[0], dict):
+                    result = rows
+                else:
+                    column_names = [desc[0] for desc in cursor.description]
+                    result = [
+                        {column_names[i]: row[i] for i in range(len(row))}
+                        for row in rows
+                    ]
+
+                return result
+

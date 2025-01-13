@@ -9,8 +9,8 @@ class SQLiteGenerator(Translator):
 class SQLite3Generator(Translator):
     """Class reponsible for generating raw SQLite3 strings based on operation objects"""
 
-    ColumnTranslator = Sqlite3ColumnTranslator
-    ConstraintTranslator = Sqlite3ConstraintsTranslator
+    ColumnTranslator = SQLiteColumnTranslator
+    ConstraintTranslator = SQLiteConstraintsTranslator
 
     # @staticmethod
     # def get_column_operation_converter() -> type[BaseColumnTranslator]:

@@ -13,6 +13,7 @@ from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
 from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import SQLiteGenerator
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
+
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -181,16 +182,17 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         for model in models:
             cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
-    def exec(self, statement: Union[Select, str]):
+    def exec(self, statement):
         """
         Executes a given SQL statement and returns results if it is a SELECT statement.
         """
-        sql_statement = statement.statement if isinstance(statement, Select) else statement
+        # sql_statement = statement.statement if isinstance(statement, Select) else statement
 
-        cursor = self.connection.cursor()
-        rows = cursor.execute(select.statement).fetchall()
-        result = []
-        for row in rows:
-            row_dict = {**row}
-            result.append(row_dict)
-        return result
+        # cursor = self.connection.cursor()
+        # rows = cursor.execute(select.statement).fetchall()
+        # result = []
+        # for row in rows:
+        #     row_dict = {**row}
+        #     result.append(row_dict)
+        # return result
+        raise NotImplementedError

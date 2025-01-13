@@ -3,7 +3,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
-
+from datetime import datetime
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -40,10 +40,10 @@ class Team(BaseModel):
 class Team2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field_added: str = Field(unique=True, default="xdddd", nullable=True)
+    field_added: str = Field(unique=True)
 
-    x: str = Field(unique=True, nullable=False, default="xdddd")
-    x2: str = Field(unique=False, nullable=True)
+    x: str = Field(unique=False, nullable=True, default="xdddd")
+    # x2: str = Field(unique=False, nullable=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
@@ -51,7 +51,7 @@ class Team2(BaseModel):
 class Team3(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
+    field1: str = Field(default="xxx")
     field3_added: str = Field(unique=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
@@ -70,12 +70,15 @@ class Hero(BaseModel):
 
 
 def main():
-    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
-    manager = MigrationManager(postgresql_engine, "migrations")
-    manager.generate_migration("all", BaseModel.subclasses)
+    manager = MigrationManager(mysql_engine, "migrations")
+    # manager.generate_migration(f"all_{datetime.now()}", BaseModel.subclasses)
+    manager.generate_migration(f"{datetime.now()}", [Hero, Team2])
+
     manager.apply_migrations()
-    manager.rollback_migration()
+    # manager.rollback_migration()
 
 
 if __name__ == "__main__":
