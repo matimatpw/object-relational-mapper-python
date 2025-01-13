@@ -11,21 +11,14 @@ class Team(BaseModel):
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
-class Team2(BaseModel):
-    __tablename__ = "teams"
+
+class DependentOnHero(BaseModel):
+    __tablename__ = "dependent_hero"
     id: int = Field(primary_key=True)
     field1: str = Field(default="test")
     field_added: str = Field(unique=True)
 
-    heroes: list["Hero"] = Relationship(back_populates="teams")
-
-class Team3(BaseModel):
-    __tablename__ = "teams"
-    id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
-    field3_added: str = Field(unique=True)
-
-    heroes: list["Hero"] = Relationship(back_populates="teams")
+    hero_id: int = Field(foreign_key="heroes.id", ondelete="CASCADE")
 
 
 class Hero(BaseModel):
@@ -38,3 +31,11 @@ class Hero(BaseModel):
 
     team_id: int = Field(foreign_key="teams.id", ondelete="CASCADE")
     team: Team = Relationship(back_populates="heroes", related_model=Team)
+
+
+class DependentOnDependentHero(BaseModel):
+    __tablename__ = "dependent_on_dependent_hero"
+    id: int = Field(primary_key=True)
+    field1: str = Field(default="test")
+    field3_added: str = Field(unique=True)
+    team_id: int = Field(foreign_key="dependent_hero.id", ondelete="CASCADE")

@@ -1,3 +1,4 @@
+from collections import defaultdict, deque
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, AlterColumnOperation, DeleteColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
@@ -15,15 +16,16 @@ class SchemaIntrospector:
         old_models_schema = project_state.models
         new_models_schema = self._get_models_schema(new_models)
 
-        apply_operations: list[Operation] = self._compare_models_schemas(old_models_schema, new_models_schema)
-        down_operations: list[Operation] = self._compare_models_schemas(new_models_schema, old_models_schema)
+        all_sorted_tables: list[str] = self._sort_models_by_dependency(old_models_schema, new_models_schema)
+
+        apply_operations: list[Operation] = self._compare_models_schemas(all_sorted_tables, old_models_schema, new_models_schema)
+        down_operations: list[Operation] = self._compare_models_schemas(all_sorted_tables, new_models_schema, old_models_schema)
 
         return (apply_operations, down_operations)
 
 
-    def _compare_models_schemas(self, old_models: dict[str, dict[str, FieldInfo]], new_models: dict[str, dict[str, FieldInfo]]):
+    def _compare_models_schemas(self, all_tables: list[str], old_models: dict[str, dict[str, FieldInfo]], new_models: dict[str, dict[str, FieldInfo]]):
         operations: list[Operation] = []
-        all_tables: list[str] = list(set(old_models.keys()).union(new_models.keys()))
 
         for table_name in all_tables:
             if table_name not in old_models:
@@ -47,7 +49,6 @@ class SchemaIntrospector:
                         if field_info is not None:
                             operations.append(AlterColumnOperation(table_name, column_name, field_info))
 
-        operations.sort(key=lambda op: op.table_name)
         return operations
 
     def _get_differences_between_columns(self, old_column: FieldInfo, new_column: FieldInfo):
@@ -87,3 +88,39 @@ class SchemaIntrospector:
                 new_models_schema[model.__tablename__][column_name] = field_info
         return new_models_schema
 
+
+    def _sort_models_by_dependency(self, old_models: dict[str, dict[str, FieldInfo]], new_models: dict[str, dict[str, FieldInfo]]) -> list[str]:
+        all_tables: list[str] = list(set(old_models.keys()).union(new_models.keys()))
+
+        dependencies: dict[str, set[str]] = defaultdict(set)
+
+        for table_name, fields in {**old_models, **new_models}.items():
+            for field_info in fields.values():
+                foreign_key_table = field_info.foreign_key.split(".")[0] if field_info.foreign_key else None
+                if foreign_key_table:
+                    dependencies[table_name].add(foreign_key_table)
+
+        sorted_tables: list[str] = []
+        indegree: dict[str, int] = {table: 0 for table in all_tables}
+
+        for table, refs in dependencies.items():
+            for ref_table in refs:
+                if ref_table in indegree:
+                    indegree[ref_table] += 1
+
+        queue = deque([table for table, deg in indegree.items() if deg == 0])
+
+        while queue:
+            table = queue.popleft()
+            sorted_tables.append(table)
+
+            for ref_table in dependencies[table]:
+                indegree[ref_table] -= 1
+                if indegree[ref_table] == 0:
+                    queue.append(ref_table)
+
+        sorted_tables.reverse()
+        remaining_tables = set(all_tables) - set(sorted_tables)
+        sorted_tables.extend(remaining_tables)
+        print(sorted_tables)
+        return sorted_tables

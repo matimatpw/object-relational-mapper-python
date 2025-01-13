@@ -39,7 +39,7 @@ class Team(BaseModel):
 class Team2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
+    # field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
     field_added: str = Field(unique=True, default="xdddd", nullable=True)
 
     x : str = Field(unique=True, nullable=False, default="xdddd")
@@ -77,7 +77,7 @@ def main():
     # manager.generate_migration("teams2", [Team2])
     manager.generate_migration("teams3", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
-    manager.apply_migrations()
+    # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
 
