@@ -74,8 +74,6 @@ class SchemaIntrospector:
 
         if all(value is None for value in diff.values()):
             return None
-        if old_column.field_name == "field1":
-            print(diff["unique"], diff["nullable"])
         return FieldInfo(field_name=new_column.field_name, annotation=diff["annotation"], nullable=diff["nullable"], primary_key=diff["primary_key"],
                          foreign_key=diff["foreign_key"], ondelete=diff["ondelete"], unique=diff["unique"])
 
