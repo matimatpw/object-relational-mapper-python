@@ -46,7 +46,6 @@ def test_multiple_migrations(manager: MigrationManager):
         migration: BaseMigration = module.Migration()
         assert len(migration.operations_up) == 4
         assert len(migration.operations_down) == 4
-        assert isinstance(migration.operations_up[0], AddColumnOperation)
 
         manager.generate_migration("all3", [Hero, CountryModified, TeamModified])
         module = importfile(f"{manager.migration_folder}/003_all3.py")

@@ -10,15 +10,16 @@ dependencies = [
     "pydantic>=2.9.2",
     "mysql-connector-python>=9.0.0",
     "psycopg2-binary>=2.9.10",
-    "pytest>=8.3.3",
     "pymysql>=1.1.1",
     "cryptography>=43.0.3",
-    "black>=24.10.0",
     "sqlmodel>=0.0.22",
+    "python-dotenv>=1.0.1",
+    "tox>=4.23.2",
+    "pytest>=8.3.3",
     "pytest-cov>=6.0.0",
-    "python-dotenv>=1.0.1"
+    "black>=24.10.0"
 ]
-requires-python = "==3.12.*"
+requires-python = ">=3.10.0"
 readme = "README.md"
 license = {text = "MIT"}
 
@@ -29,9 +30,20 @@ sources = [
     {name = "pypi", url = "https://pypi.org/simple", verify_ssl = true},
 ]
 
-[tool.pdm.scripts]
-start = { cmd = "python3 src/zprp_orm_group_1_2024z/main.py" }
-test = { cmd = "pytest" }
-
 [tool.pdm.source-directories]
 include = ["src"]
+
+
+[tool.tox]
+legacy_tox_ini = """
+[tox]
+envlist = py312, py311, py310
+
+[testenv]
+skip_install = false
+deps =
+    pytest
+    pytest-cov
+commands =
+    pytest
+"""
