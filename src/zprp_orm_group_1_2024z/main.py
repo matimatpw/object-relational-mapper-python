@@ -3,7 +3,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
-# The solution to the problem is to remove the TEXT or BLOB column from the index or unique constraint or set another field as primary key. If you can't do that, and wanting to place a limit on the TEXT or BLOB column, try to use VARCHAR type and place a limit of length on it. By default, VARCHAR is limited to a maximum of 255 characters and its limit must be specified implicitly within a bracket right after its declaration, i.e VARCHAR(200) will limit it to 200 characters long only.
+
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -71,7 +71,7 @@ def main():
 
     manager = MigrationManager(postgresql_engine, "migrations")
     # manager.generate_migration("all", BaseModel.subclasses)
-    manager.generate_migration("teams2", [Team2])
+    # manager.generate_migration("teams2", [Team2])
     manager.generate_migration("teams3", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
     # manager.apply_migrations()
