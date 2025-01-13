@@ -3,6 +3,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
+from datetime import datetime
 # The solution to the problem is to remove the TEXT or BLOB column from the index or unique constraint or set another field as primary key. If you can't do that, and wanting to place a limit on the TEXT or BLOB column, try to use VARCHAR type and place a limit of length on it. By default, VARCHAR is limited to a maximum of 255 characters and its limit must be specified implicitly within a bracket right after its declaration, i.e VARCHAR(200) will limit it to 200 characters long only.
 
 logging.basicConfig(level=logging.DEBUG)
@@ -39,8 +40,8 @@ class Team(BaseModel):
 class Team2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
-    field1: int = Field(unique=True, nullable=False)
-    field_added: str = Field(unique=True, default="testttt", nullable=False)
+    field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
+    field_added: str = Field(unique=True, default="xdddd", nullable=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 class Team3(BaseModel):
@@ -71,8 +72,8 @@ def main():
 
     manager = MigrationManager(postgresql_engine, "migrations")
     # manager.generate_migration("all", BaseModel.subclasses)
-    manager.generate_migration("teams2", [Team2])
-    manager.generate_migration("teams3", [Hero, Team2])
+    # manager.generate_migration("teams2", [Team2])
+    manager.generate_migration(f"teams_{datetime.now()}", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
     manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
