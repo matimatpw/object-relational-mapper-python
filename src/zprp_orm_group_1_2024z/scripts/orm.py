@@ -76,6 +76,12 @@ def main():
         default="postgres"
     )
 
+    parser.add_argument(
+        '--migration_number',
+        type=int,
+        default=None
+    )
+
     args = parser.parse_args()
 
     database_type: str = "POSTGRESQL"
@@ -99,7 +105,7 @@ def main():
     elif args.command == "apply":
         apply(manager)
     elif args.command == "rollback":
-        rollback(manager)
+        rollback(manager, args.migration_number)
     else:
         logging.error(f"Unknown command: {args.command}")
         sys.exit(1)
@@ -114,9 +120,9 @@ def apply(manager: MigrationManager):
     manager.apply_migrations()
     logging.info("Migrations have been applied to database.")
 
-def rollback(manager: MigrationManager):
+def rollback(manager: MigrationManager, migration_number: int):
     logging.info("Rolling back the last migration...")
-    manager.rollback_migration()
+    manager.rollback_migration(migration_number)
     logging.info("Last migration has been rolled back.")
 
 if __name__ == "__main__":

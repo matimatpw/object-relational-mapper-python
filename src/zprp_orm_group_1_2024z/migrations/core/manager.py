@@ -39,7 +39,7 @@ class MigrationManager:
                 print(f"Applied migration: {migration_file}")
 
 
-    def rollback_migration(self, migration_name: str = None):
+    def rollback_migration(self, migration_number: int = None):
         """Rollback migration
 
         Args:
@@ -50,7 +50,7 @@ class MigrationManager:
             print("No migrations to roll back.")
             return
 
-        migration_to_rollback_to_index: str = applied.index(migration_name) if migration_name else len(applied) - 1
+        migration_to_rollback_to_index = next((i for i, s in enumerate(applied) if s.startswith(str(migration_number).zfill(3))), -1) if migration_number else len(applied) - 1
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]
