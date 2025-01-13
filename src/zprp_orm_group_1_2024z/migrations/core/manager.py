@@ -46,11 +46,11 @@ class MigrationManager:
             migration_name (str): migration name
         """
         applied = MigrationLog.get_applied_migrations(self.engine)
-        if not applied:
+        migration_to_rollback_to_index = next((i for i, s in enumerate(applied) if s.startswith(str(migration_number).zfill(3))), -1) if migration_number else len(applied) - 1
+
+        if not applied or migration_to_rollback_to_index >= len(applied):
             print("No migrations to roll back.")
             return
-
-        migration_to_rollback_to_index = next((i for i, s in enumerate(applied) if s.startswith(str(migration_number).zfill(3))), -1) if migration_number else len(applied) - 1
 
         for i in range(len(applied) - 1, migration_to_rollback_to_index - 1, -1):
             last_migration = applied[i]

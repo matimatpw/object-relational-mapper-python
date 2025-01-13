@@ -44,5 +44,5 @@ class DependentOnDependentHero(BaseModel):
 class Country(BaseModel):
     __tablename__ = "countries"
     id: int = Field(primary_key=True)
-    field1: int = Field(default=12)
+    field1: int = Field(default=12, nullable=True)
     field_foreign: int = Field(nullable=False)

@@ -1,4 +1,6 @@
 from collections import defaultdict, deque
+from types import UnionType
+from typing import get_args
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, AlterColumnOperation, ColumnOperation, DeleteColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
@@ -79,6 +81,9 @@ class SchemaIntrospector:
         if all(value is None for value in diff.values()):
             return None
 
+        # if new_column.field_name == "field1":
+        #     print(diff["annotation"], new_column.annotation, old_column.annotation)
+
         return FieldInfo(field_name=new_column.field_name, annotation=diff["annotation"], nullable=diff["nullable"], primary_key=diff["primary_key"],
                          foreign_key=diff["foreign_key"], ondelete=diff["ondelete"], unique=diff["unique"])
 
@@ -89,6 +94,9 @@ class SchemaIntrospector:
             new_models_schema[model.__tablename__] = {}
             fields = model.db_fields()
             for column_name, field_info in fields.items():
+                if isinstance(field_info.annotation, UnionType):
+                    non_none_types = tuple(arg for arg in get_args(field_info.annotation) if arg is not type(None))
+                    field_info.annotation = non_none_types[0]
                 new_models_schema[model.__tablename__][column_name] = field_info
         return new_models_schema
 
