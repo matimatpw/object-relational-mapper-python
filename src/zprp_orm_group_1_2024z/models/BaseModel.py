@@ -85,7 +85,11 @@ class BaseModel(PydanticBaseModel, metaclass=CombinedMeta):
 
     @classmethod
     def get_all_models(cls):
-        return [subclass for subclass in cls.subclasses if subclass.__name__ != "MigrationLogModel"]
+        return [
+            subclass
+            for subclass in cls.subclasses
+            if subclass.__name__ != "MigrationLogModel"
+        ]
 
     @classmethod
     def db_fields(cls):

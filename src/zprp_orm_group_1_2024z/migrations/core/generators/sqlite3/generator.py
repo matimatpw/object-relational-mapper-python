@@ -7,7 +7,6 @@ from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.constraints impor
 )
 
 
-
 class SQLite3Generator(Translator):
     """Class reponsible for generating raw SQLite3 strings based on operation objects"""
 

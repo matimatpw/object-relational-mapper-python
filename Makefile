@@ -69,6 +69,3 @@ db_d:
 db_clear:
 	# Shutdowns the database and removes volumes
 	docker compose down -v --remove-orphans
-black:
-	# Formats the code using black
-	pdm run black src/zprp_orm_group_1_2024z

@@ -1,6 +1,10 @@
-from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseTableTranslator
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
+    BaseTableTranslator,
+)
 
-from zprp_orm_group_1_2024z.migrations.core.generators.postgres.constraints import PostgresConstraintsTranslator
+from zprp_orm_group_1_2024z.migrations.core.generators.postgres.constraints import (
+    PostgresConstraintsTranslator,
+)
 
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     CreateTableOperation,
@@ -8,11 +12,16 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
 )
 from typing import Type, get_origin
 
+
 class PostgreSQLTableTranslator(BaseTableTranslator):
 
     translation_map = {
-        CreateTableOperation: lambda operation: PostgreSQLTableTranslator.translate_create_table_operation(operation),
-        DropTableOperation: lambda operation: PostgreSQLTableTranslator.translate_drop_table_operation(operation),
+        CreateTableOperation: lambda operation: PostgreSQLTableTranslator.translate_create_table_operation(
+            operation
+        ),
+        DropTableOperation: lambda operation: PostgreSQLTableTranslator.translate_drop_table_operation(
+            operation
+        ),
     }
 
     @staticmethod
@@ -39,7 +48,11 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
             columns_definitions.append(col_def)
 
             if field_info.foreign_key:
-                foreign_key_constraint = PostgresConstraintsTranslator.translate_foreign_key_constraint(field_info)
+                foreign_key_constraint = (
+                    PostgresConstraintsTranslator.translate_foreign_key_constraint(
+                        field_info
+                    )
+                )
                 foreign_keys.append(foreign_key_constraint)
 
         if primary_keys:
@@ -49,10 +62,7 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
 
         raw_sql = f"CREATE TABLE {operation.table_name} ({full_table_definition});"
 
-
         return raw_sql
-
-
 
     @staticmethod
     def translate_drop_table_operation(operation: DropTableOperation) -> str:

@@ -1,13 +1,16 @@
 from dataclasses import dataclass
 
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
-from zprp_orm_group_1_2024z.migrations.core.operations.utils import get_field_info_migration_string
+from zprp_orm_group_1_2024z.migrations.core.operations.utils import (
+    get_field_info_migration_string,
+)
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 @dataclass(frozen=True)
 class TableOperation(Operation):
     fields: dict[str, FieldInfo]
+
 
 @dataclass(frozen=True)
 class CreateTableOperation(TableOperation):

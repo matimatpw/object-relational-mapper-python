@@ -10,7 +10,9 @@ from zprp_orm_group_1_2024z.managers.utils import (
 )
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 import logging
-from zprp_orm_group_1_2024z.migrations.core.generators.postgres.generator import PostgresGenerator
+from zprp_orm_group_1_2024z.migrations.core.generators.postgres.generator import (
+    PostgresGenerator,
+)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -19,7 +21,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.POSTGRESQL
     generator = PostgresGenerator()
-
 
     def __init__(self):
         pass
@@ -122,7 +123,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             self.connection.commit()
             return cursor.rowcount > 0
 
-    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None, obj_field = None, obj_value = None) -> bool:
+    def delete_one(
+        self,
+        model_or_instance: BaseModel,
+        obj_id: int = None,
+        obj_field=None,
+        obj_value=None,
+    ) -> bool:
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance
             obj_id = model.id
@@ -136,7 +143,13 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         sql = f"DELETE FROM {model.__tablename__} WHERE id = %s OR {obj_field} = %s"
 
         with self.connection.cursor() as cursor:
-            cursor.execute(sql, (obj_id, obj_value,))
+            cursor.execute(
+                sql,
+                (
+                    obj_id,
+                    obj_value,
+                ),
+            )
             self.connection.commit()
             return cursor.rowcount > 0
 
@@ -192,10 +205,14 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         """
         Executes given SQL statement
         """
-        sql_statement = statement.statement if isinstance(statement, Select) else statement
+        sql_statement = (
+            statement.statement if isinstance(statement, Select) else statement
+        )
         with self.connection.cursor() as cursor:
             cursor.execute(sql_statement)
-            if((isinstance(statement, Select) or sql_statement.strip().startswith("SELECT"))):
+            if isinstance(statement, Select) or sql_statement.strip().startswith(
+                "SELECT"
+            ):
                 rows = cursor.fetchall()
 
                 column_names = [desc[0] for desc in cursor.description]
@@ -214,7 +231,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             float: "REAL",
             bool: "BOOLEAN",
             dict: "JSON",
-            datetime: "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+            datetime: "TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
         }
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
@@ -228,6 +245,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             "real": float,
             "boolean": bool,
             "json": dict,
-            "timestamp without time zone": datetime
+            "timestamp without time zone": datetime,
         }
         return mapping.get(sql_type)

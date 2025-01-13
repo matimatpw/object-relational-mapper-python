@@ -10,15 +10,17 @@ class FieldInfo(PydanticFieldInfo):
 
     def __str__(self) -> str:
         info = {
-            'annotation': self.annotation,
-            'field_name': self.field_name,
-            'primary_key': self.primary_key,
-            'foreign_key': self.foreign_key,
-            'ondelete': self.ondelete,
-            'unique': self.unique,
-            'nullable': self.nullable
+            "annotation": self.annotation,
+            "field_name": self.field_name,
+            "primary_key": self.primary_key,
+            "foreign_key": self.foreign_key,
+            "ondelete": self.ondelete,
+            "unique": self.unique,
+            "nullable": self.nullable,
         }
-        return ', '.join(f'{key}={value}' for key, value in info.items() if value is not None)
+        return ", ".join(
+            f"{key}={value}" for key, value in info.items() if value is not None
+        )
 
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
         primary_key = kwargs.pop("primary_key", None)
@@ -30,7 +32,9 @@ class FieldInfo(PydanticFieldInfo):
         annotation = kwargs.pop("annotation", None)
 
         if isinstance(annotation, UnionType):
-            non_none_types = tuple(arg for arg in get_args(annotation) if arg is not type(None))
+            non_none_types = tuple(
+                arg for arg in get_args(annotation) if arg is not type(None)
+            )
             annotation = non_none_types[0]
 
         if ondelete is not None:
@@ -47,7 +51,6 @@ class FieldInfo(PydanticFieldInfo):
         self.ondelete = ondelete
         self.unique = unique
         self.nullable = nullable if not primary_key else False
-
 
     def __eq__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "=", other)
@@ -159,7 +162,7 @@ def Field(
         foreign_key=foreign_key,
         unique=unique,
         ondelete=ondelete,
-        nullable=nullable
+        nullable=nullable,
     )
     return field_info
 
