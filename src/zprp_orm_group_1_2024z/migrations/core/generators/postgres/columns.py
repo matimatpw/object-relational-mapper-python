@@ -47,18 +47,19 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         field_info = operation.field_info
         column_sql ,_ = _translate_column_definition(
             operation.field_info,
-            [operation.field_info.foreign_key, operation.field_info.unique, operation.field_info.nullable],
             operation.column_name
         )
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
+        print("XDDDD")
+        print("1",raw_sql)
         raw_sql += _translate_reference(operation, field_info)
-        # raw_sql += _translate_check(operation)
+        print("2", raw_sql)
         print(f"{raw_sql};")
         return f"{raw_sql};"
 
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
-        field_info = operation.field_info
+        # field_info = operation.field_info
         # PostgreSQL allows CASCADE to handle dependent objects automatically
         print("SQL -> " ,f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;")
         return f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;"
@@ -67,27 +68,65 @@ class PostgresColumnTranslator(BaseColumnTranslator):
     def translate_alter_column_operation(operation: AlterColumnOperation) -> list[str]:
         column_name = operation.column_name
         field_info = operation.field_info
-        _, col_type = _translate_column_definition(
-            field_info,
-            operation.get_related_foreign_keys(field_info) ,#here hehehehehhehee
-            column_name
-        )
+        alter_column_sql = []
 
-        print("SQL -> " ,f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type};")
-        # PostgreSQL alter column syntax for type change, constraint additions, etc.
-        return f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};"
+        col_constraints = operation.get_related_foreign_keys(field_info)
+
+        col_type = get_postgres_sql_type(field_info.annotation)
+        alter_table_sql = f"ALTER TABLE {operation.table_name}"
+        if field_info.annotation is not None:
+            alter_column_sql.append(f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};")
+
+        alter_column_constraints = []
+
+        if field_info.nullable is False:
+            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} SET NOT NULL")
+        elif field_info.nullable:
+            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} DROP NOT NULL")
+
+        if field_info.unique:
+            alter_column_constraints.append(f"{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{operation.column_name}_key UNIQUE ({column_name})")
+        elif field_info.unique is False:
+            alter_column_constraints.append(f"{alter_table_sql} DROP CONSTRAINT {operation.table_name}_{operation.column_name}_key")
+
+        if field_info.default is not None:
+            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} SET DEFAULT {field_info.default}")
+
+        for constraint in col_constraints:
+            alter_column_constraints.append(f"{alter_table_sql} ADD CONSTRAINT {column_name}_fkey {constraint}")
+
+        final_sql = alter_column_sql + alter_column_constraints
+
+        print("SQL ->", final_sql)
+        return final_sql
 
 
-# Helper Functions for PostgreSQL
-
-def _translate_column_definition(
-    field_info, col_constraints: list[Constraint], col_name: str
-) -> str:
+def _translate_column_definition(field_info, col_name: str) -> str:
     sql_type = get_postgres_sql_type(field_info.annotation)
     raw_sql = f"{col_name} {sql_type}"
-    for constraint in col_constraints:
-        raw_sql += f" {PostgresConstraintsTranslator.translate(constraint)}"
+
+    # Add constraints
+    if not field_info.nullable:
+        raw_sql += " NOT NULL"
+
+    if field_info.unique:
+        raw_sql += " UNIQUE"
+
+    if field_info.default is not None:
+        raw_sql += f" DEFAULT {field_info.default}"
+
     return raw_sql, sql_type
+
+
+# def _translate_column_definition(
+#     field_info, col_constraints: list[Constraint], col_name: str
+# ) -> str:
+#     sql_type = get_postgres_sql_type(field_info.annotation)
+#     raw_sql = f"{col_name} {sql_type}"
+#     for constraint in col_constraints:
+#         raw_sql += f" {PostgresConstraintsTranslator.translate(constraint)}"
+#     return raw_sql, sql_type
+
 
 def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -> str:
     if field_info.foreign_key is None:

@@ -11,11 +11,11 @@ class FieldInfo(PydanticFieldInfo):
         return super().__str__()
 
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
-        primary_key = kwargs.pop("primary_key", None)
-        foreign_key = kwargs.pop("foreign_key", None)
-        ondelete = kwargs.pop("ondelete", None)
-        unique = kwargs.pop("unique", None)
-        nullable = kwargs.pop("nullable", True)
+        primary_key = kwargs.pop("primary_key", None)#
+        foreign_key = kwargs.pop("foreign_key", None)#
+        ondelete = kwargs.pop("ondelete", None)#
+        unique = kwargs.pop("unique", None)#
+        nullable = kwargs.pop("nullable", True)#
         field_name = kwargs.pop("field_name", None)
 
         if ondelete is not None:

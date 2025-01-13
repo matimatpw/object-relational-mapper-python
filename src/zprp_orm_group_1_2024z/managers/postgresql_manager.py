@@ -194,6 +194,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         """
         sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
+            print(sql_statement)
             cursor.execute(sql_statement)
             if((isinstance(statement, Select) or sql_statement.strip().startswith("SELECT"))):
                 rows = cursor.fetchall()
