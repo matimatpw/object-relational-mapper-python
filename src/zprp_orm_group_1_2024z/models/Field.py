@@ -87,8 +87,6 @@ class FieldInfo(PydanticFieldInfo):
         self.order = "DESC"
         return self
 
-    # TODO implement __repr__
-
 
 class RelationshipInfo(Representation):
     def __init__(

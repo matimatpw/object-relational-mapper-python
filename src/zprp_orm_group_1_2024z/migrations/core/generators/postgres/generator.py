@@ -17,7 +17,3 @@ class PostgresGenerator(Translator):
     ColumnTranslator = PostgresColumnTranslator
     ConstraintTranslator = PostgresConstraintsTranslator
     TableTranslator = PostgreSQLTableTranslator
-
-    # @staticmethod
-    # def get_column_operation_converter() -> type[BaseColumnTranslator]:
-    #     return PostgresColumnTranslator

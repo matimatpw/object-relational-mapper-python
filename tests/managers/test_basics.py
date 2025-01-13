@@ -1,7 +1,7 @@
 import pytest
 from tests.test_models.models import Country
 from tests.utils import SQLITE_DB_SETTINGS, Player, Hero
-from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteManager
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_manager import SQLiteManager
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.BaseModel import DeclarativeMeta

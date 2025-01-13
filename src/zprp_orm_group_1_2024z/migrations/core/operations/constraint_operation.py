@@ -1,7 +1,5 @@
 from dataclasses import dataclass, field
 import enum
-from typing import Any
-from functools import total_ordering
 
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
 
@@ -15,9 +13,6 @@ class ConstraintType(enum.Enum):
     DEFAULT = "DEFAULT"
 
 
-# on delete jeszcze chyba czy nie @guys? TODO
-
-
 @dataclass(frozen=True)
 class Constraint(Operation):
     """Base class for all constraints"""
@@ -28,7 +23,6 @@ class Constraint(Operation):
         return f"{self.__class__.__name__}('{self.constraint_type.value}', '{self.table_name}')"
 
 
-@total_ordering
 @dataclass(frozen=True)
 class ColumnWideConstraint(Constraint):
     """Base class for constraints that apply to a column instead of multiple (e.g. composite foreign keys)"""
@@ -37,14 +31,6 @@ class ColumnWideConstraint(Constraint):
 
     def __repr__(self):
         return f"{self.__class__.__name__}('{self.constraint_type.value}', '{self.column_name}')"
-
-    # TODO: i guess we dont need that
-    def __lt__(self, other: Any):
-        if isinstance(other, ColumnWideConstraint):
-            return (self.column_name + self.__class__.__name__ + str(self.__dict__)) < (
-                other.column_name + other.__class__.__name__ + str(other.__dict__)
-            )
-        return NotImplemented
 
 
 @dataclass(frozen=True, repr=False)
@@ -83,7 +69,7 @@ class ForeignKeyConstraint(TableWideConstraint):
         init=False, default=ConstraintType.FOREIGN_KEY
     )
     referenced_table: str
-    # should map the corresponding column names, e.g. {referecing_col: referenced_col, ...}
+
     column_mapping: dict[str, str] = field(hash=False)
 
     def __repr__(self):

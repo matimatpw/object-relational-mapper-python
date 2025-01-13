@@ -27,11 +27,9 @@ class SchemaIntrospector:
         old_models_schema = project_state.models
         new_models_schema = self._get_models_schema(new_models)
 
-        # print("\nup")
         apply_operations: list[Operation] = self._compare_models_schemas(
             old_models_schema, new_models_schema
         )
-        # print("down\n")
         down_operations: list[Operation] = self._compare_models_schemas(
             new_models_schema, old_models_schema
         )
@@ -44,7 +42,6 @@ class SchemaIntrospector:
         new_models: dict[str, dict[str, FieldInfo]],
     ):
         operations: list[Operation] = []
-
         all_tables: list[str] = list(set(old_models.keys()).union(new_models.keys()))
 
         for table_name in all_tables:
@@ -115,9 +112,6 @@ class SchemaIntrospector:
         if all(value is None for value in diff.values()):
             return None
 
-        # if new_column.field_name == "field1":
-        #     print(diff["annotation"], new_column.annotation, old_column.annotation)
-
         return FieldInfo(
             field_name=new_column.field_name,
             annotation=diff["annotation"],
@@ -168,10 +162,6 @@ class SchemaIntrospector:
             second_order_operations, False
         )
 
-        # print("deletes", first_order_operations)
-        # print("creates", second_order_operations)
-        # print("\n")
-
         first_order_operations.extend(second_order_operations)
 
         return first_order_operations
@@ -202,13 +192,10 @@ class SchemaIntrospector:
             if op.table_name not in indegree:
                 indegree[op.table_name] = 0
 
-        for table, refs in dependencies.items():
+        for refs in dependencies.values():
             for ref_table in refs:
                 if ref_table in indegree:
                     indegree[ref_table] += 1
-
-        # print(dependencies)
-        # print(indegree)
 
         table_operations_map: dict[str, list[Operation]] = defaultdict(list)
         for op in operations:
