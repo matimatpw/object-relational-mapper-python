@@ -7,7 +7,6 @@ from tests.test_models.models import Country, Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
-from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import CreateTableOperation
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
