@@ -18,6 +18,15 @@ class TeamModified(BaseModel):
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
+class TeamModified2(BaseModel):
+    __tablename__ = "teams"
+    id: int = Field(primary_key=True)
+    field1: int = Field(default=12)
+    field2: str = Field(unique=True)
+    field_added: int = Field(nullable=False, foreign_key="heroes.id", ondelete="CASCADE")
+
+    heroes: list["Hero"] = Relationship(back_populates="teams")
+
 
 def test_add_column_default(manager: MigrationManager):
     if manager.engine.manager_type == ManagerType.POSTGRESQL:
@@ -39,3 +48,21 @@ def test_add_column_default(manager: MigrationManager):
         assert isinstance(team_creation_op_down, DeleteColumnOperation)
         assert team_creation_op_down.table_name == "teams"
         assert team_creation_op_down.column_name == "field_added"
+
+
+def test_add_column_with_foreign_key(manager: MigrationManager):
+    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+        manager.generate_migration("all", [Team, Hero])
+        manager.generate_migration("add_column", [TeamModified2, Hero])
+
+        module = importfile(f"{manager.migration_folder}/002_add_column.py")
+        migration: BaseMigration = module.Migration()
+
+        assert len(migration.operations_up) == 1
+
+        team_creation_op_up = migration.operations_up[0]
+        assert isinstance(team_creation_op_up, AddColumnOperation)
+        assert team_creation_op_up.table_name == "teams"
+        assert team_creation_op_up.column_name == "field_added"
+        assert team_creation_op_up.field_info.foreign_key == "heroes.id"
+        assert team_creation_op_up.field_info.ondelete == "CASCADE"
