@@ -13,6 +13,7 @@ class BaseMigration:
             result_generation: str | list[str] = engine.generator.translate_operation_to_SQL(operation)
             if isinstance(result_generation, list):
                 for statement in result_generation:
+                    print("STATEMENT -> ", statement)
                     sql_statements.append(statement)
             else:
                 sql_statements.append(result_generation)

@@ -42,7 +42,7 @@ class Team2(BaseModel):
     # field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
     field_added: str = Field(unique=True, default="asdad", nullable=False)
 
-    # x : str = Field(unique=False, nullable=True, default="aaaaa")
+    xd : str = Field(unique=False, nullable=False, default="aaaaa")
     # x2 : str = Field(unique=False, nullable=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
@@ -68,11 +68,11 @@ class Hero(BaseModel):
 
 
 def main():
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
     # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
 
-    manager = MigrationManager(sqlite_engine, "migrations")
+    manager = MigrationManager(mysql_engine, "migrations")
     # manager.generate_migration("all", BaseModel.subclasses)
     # manager.generate_migration("teams2", [Team2])
     manager.generate_migration(f"teams_{datetime.now()}", [Hero, Team2])
