@@ -13,7 +13,10 @@ class ConstraintType(enum.Enum):
     FOREIGN_KEY = "FOREIGN KEY"
     CHECK = "CHECK"
     DEFAULT = "DEFAULT"
-#on delete jeszcze chyba czy nie @guys? TODO
+
+
+# on delete jeszcze chyba czy nie @guys? TODO
+
 
 @dataclass(frozen=True)
 class Constraint(Operation):

@@ -10,6 +10,7 @@ from zprp_orm_group_1_2024z.migrations.core.generators.postgres.tables import (
     PostgreSQLTableTranslator,
 )
 
+
 class PostgresGenerator(Translator):
     """Class responsible for generating raw PostgreSQL strings based on operation objects"""
 

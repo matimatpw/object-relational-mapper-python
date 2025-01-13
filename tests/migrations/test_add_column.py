@@ -77,5 +77,5 @@ def test_add_column_with_foreign_key(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
-        manager.rollback_migration("002_add_column")
+        manager.rollback_migration(2)
         assert_database_state_with_migration_files(manager, 1)

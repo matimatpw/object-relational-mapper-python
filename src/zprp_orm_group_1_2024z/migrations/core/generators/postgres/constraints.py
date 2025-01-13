@@ -1,5 +1,7 @@
 from typing import cast
-from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseConstraintsTranslator
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
+    BaseConstraintsTranslator,
+)
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
     CheckConstraint,
     Constraint,
@@ -8,12 +10,15 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
 )
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
+
 class PostgresConstraintsTranslator(BaseConstraintsTranslator):
     translation_map = {
         ConstraintType.PRIMARY_KEY: lambda _: "PRIMARY KEY",
         ConstraintType.UNIQUE: lambda _: "UNIQUE",
         ConstraintType.NOT_NULL: lambda _: "NOT NULL",
-        ConstraintType.FOREIGN_KEY: lambda constraint: PostgresConstraintsTranslator.translate_foreign_key_constraint(constraint),
+        ConstraintType.FOREIGN_KEY: lambda constraint: PostgresConstraintsTranslator.translate_foreign_key_constraint(
+            constraint
+        ),
     }
 
     @staticmethod
@@ -31,6 +36,3 @@ class PostgresConstraintsTranslator(BaseConstraintsTranslator):
             foreign_key_sql += f" ON DELETE {foreign_key_info.ondelete.upper()}"
 
         return foreign_key_sql
-
-
-

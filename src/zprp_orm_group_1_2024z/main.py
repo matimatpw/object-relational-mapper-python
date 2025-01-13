@@ -36,16 +36,19 @@ class Team(BaseModel):
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
+
 class Team2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     # field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
     field_added: str = Field(unique=True, default="xdddd", nullable=True)
 
-    x : str = Field(unique=True, nullable=False, default="xdddd")
-    x2 : str = Field(unique=False, nullable=True)
+    x: str = Field(unique=True, nullable=False, default="xdddd")
+    x2: str = Field(unique=False, nullable=True)
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
+
+
 class Team3(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
@@ -80,6 +83,7 @@ def main():
     # manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
+
 
 if __name__ == "__main__":
     main()

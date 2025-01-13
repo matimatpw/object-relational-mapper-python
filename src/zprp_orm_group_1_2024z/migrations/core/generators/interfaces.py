@@ -20,6 +20,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     TableOperation,
 )
 
+
 class UnsupportedConstraintError(TypeError):
     """Error thrown when constraint that doenst exists is used"""
 

@@ -1,7 +1,9 @@
 from typing import Type
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import ConstraintType
+from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
+    ConstraintType,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 

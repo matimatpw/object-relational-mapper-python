@@ -49,7 +49,7 @@ def test_alter_column_default(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
-        manager.rollback_migration("002_alter_column")
+        manager.rollback_migration(2)
         assert_database_state_with_migration_files(manager, 1)
 
 
@@ -74,8 +74,8 @@ def test_alter_column_foreign_key(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
-        manager.rollback_migration("002_alter_column")
+        manager.rollback_migration(2)
         assert_database_state_with_migration_files(manager, 1)
 
-        manager.rollback_migration("001_all")
+        manager.rollback_migration(1)
         assert_database_state_with_migration_files(manager, 0)

@@ -120,7 +120,13 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         self.connection.commit()
         return cursor.rowcount > 0
 
-    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None, obj_field = None, obj_value = None) -> bool:
+    def delete_one(
+        self,
+        model_or_instance: BaseModel,
+        obj_id: int = None,
+        obj_field=None,
+        obj_value=None,
+    ) -> bool:
         primary_key_field = get_model_primary_key(model_or_instance)
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance

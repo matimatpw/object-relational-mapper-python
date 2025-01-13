@@ -33,14 +33,12 @@ MY_SQL_DB_SETTINGS = {
     "port": int(os.getenv("MYSQL_PORT", 3306)),
 }
 
+
 def load_base_model_classes():
     """
     Dynamically import all Python files in a folder to ensure BaseModel subclasses are loaded.
     """
-    models_directory = os.getenv(
-        "MODELS_DIRECTORYY",
-        "tests/test_models"
-    )
+    models_directory = os.getenv("MODELS_DIRECTORYY", "tests/test_models")
 
     base_dir = pathlib.Path(models_directory)
 
@@ -54,27 +52,28 @@ def load_base_model_classes():
         sys.modules[module_name] = module
         spec.loader.exec_module(module)
 
+
 def main():
     load_base_model_classes()
 
-    parser = argparse.ArgumentParser(
-        description="ORM Command-line Utility"
-    )
+    parser = argparse.ArgumentParser(description="ORM Command-line Utility")
 
     parser.add_argument(
-        'command',
+        "command",
         type=str,
         help="The parameter to pass (e.g., 'generate', 'apply', 'rollback')",
         choices=["generate", "apply", "rollback"],
     )
 
     parser.add_argument(
-        '--database',
+        "--database",
         type=str,
         help="The parameter to pass (e.g., 'postgres', 'mysql', 'sqlite')",
         choices=["postgres", "mysql", "sqlite"],
-        default="postgres"
+        default="postgres",
     )
+
+    parser.add_argument("--migration_number", type=int, default=None)
 
     args = parser.parse_args()
 
@@ -99,25 +98,31 @@ def main():
     elif args.command == "apply":
         apply(manager)
     elif args.command == "rollback":
-        rollback(manager)
+        rollback(manager, args.migration_number)
     else:
         logging.error(f"Unknown command: {args.command}")
         sys.exit(1)
 
+
 def migrate(manager: MigrationManager):
     logging.info("Running database migrations...")
-    manager.generate_migration(datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses)
+    manager.generate_migration(
+        datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses
+    )
     logging.info("Migrations have been generated.")
+
 
 def apply(manager: MigrationManager):
     logging.info("Applying migrations to database...")
     manager.apply_migrations()
     logging.info("Migrations have been applied to database.")
 
-def rollback(manager: MigrationManager):
+
+def rollback(manager: MigrationManager, migration_number: int):
     logging.info("Rolling back the last migration...")
-    manager.rollback_migration()
+    manager.rollback_migration(migration_number)
     logging.info("Last migration has been rolled back.")
+
 
 if __name__ == "__main__":
     main()

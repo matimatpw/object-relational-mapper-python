@@ -49,7 +49,13 @@ class BaseManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def delete_one(self, model_instance: Union[T, Type[T]], obj_id: int = None, obj_field = None, obj_value = None) -> bool:
+    def delete_one(
+        self,
+        model_instance: Union[T, Type[T]],
+        obj_id: int = None,
+        obj_field=None,
+        obj_value=None,
+    ) -> bool:
         """
         Delete a single record by its ID.
         """

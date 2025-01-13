@@ -1,11 +1,11 @@
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     Translator,
     BaseColumnTranslator,
-    UnsupportedColumnOperationError
+    UnsupportedColumnOperationError,
 )
 
 from zprp_orm_group_1_2024z.migrations.core.generators.postgres.constraints import (
-    PostgresConstraintsTranslator
+    PostgresConstraintsTranslator,
 )
 
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
@@ -15,11 +15,10 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
     DeleteColumnOperation,
     OperationType,
     ColumnOperation,
-    AlterColumnOperation
+    AlterColumnOperation,
 )
 
 from typing import Type, get_origin
-
 
 
 class PostgresColumnTranslator(BaseColumnTranslator):
@@ -31,17 +30,16 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         OperationType.DELETE: lambda operation: PostgresColumnTranslator.translate_delete_column_operation(
             operation
         ),
-        OperationType.ALTER : lambda operation: PostgresColumnTranslator.translate_alter_column_operation(
+        OperationType.ALTER: lambda operation: PostgresColumnTranslator.translate_alter_column_operation(
             operation
-        )
+        ),
     }
 
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
         field_info = operation.field_info
-        column_sql ,_ = _translate_column_definition(
-            operation.field_info,
-            operation.column_name
+        column_sql, _ = _translate_column_definition(
+            operation.field_info, operation.column_name
         )
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
         raw_sql += _translate_reference(operation, field_info)
@@ -61,30 +59,47 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         col_type = get_postgres_sql_type(field_info.annotation)
         alter_table_sql = f"ALTER TABLE {operation.table_name}"
         if field_info.annotation is not None:
-            alter_column_sql.append(f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};")
+            alter_column_sql.append(
+                f"ALTER TABLE {operation.table_name} ALTER COLUMN {column_name} TYPE {col_type} USING {column_name}::{col_type};"
+            )
 
         alter_column_constraints = []
 
         if field_info.nullable is False:
-            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} SET NOT NULL")
+            alter_column_constraints.append(
+                f"{alter_table_sql} ALTER COLUMN {column_name} SET NOT NULL"
+            )
         elif field_info.nullable:
-            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} DROP NOT NULL")
+            alter_column_constraints.append(
+                f"{alter_table_sql} ALTER COLUMN {column_name} DROP NOT NULL"
+            )
 
         if field_info.unique:
-            alter_column_constraints.append(f"{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{column_name}_key UNIQUE ({column_name})")
+            alter_column_constraints.append(
+                f"{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{column_name}_key UNIQUE ({column_name})"
+            )
         elif field_info.unique is False:
-            alter_column_constraints.append(f"{alter_table_sql} DROP CONSTRAINT {operation.table_name}_{column_name}_key")
+            alter_column_constraints.append(
+                f"{alter_table_sql} DROP CONSTRAINT {operation.table_name}_{column_name}_key"
+            )
 
         if field_info.default is not None:
-            alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} SET DEFAULT {field_info.default}")
+            alter_column_constraints.append(
+                f"{alter_table_sql} ALTER COLUMN {column_name} SET DEFAULT {field_info.default}"
+            )
 
         if field_info.foreign_key == "False":
-            alter_column_constraints.append(f"{alter_table_sql} DROP CONSTRAINT {operation.table_name}_{column_name}_fkey")
+            alter_column_constraints.append(
+                f"{alter_table_sql} DROP CONSTRAINT {operation.table_name}_{column_name}_fkey"
+            )
         elif field_info.foreign_key:
-            referenced_table_name, referenced_column_name = field_info.foreign_key.split(".")
+            referenced_table_name, referenced_column_name = (
+                field_info.foreign_key.split(".")
+            )
             on_delete = field_info.ondelete if field_info.ondelete else "CASCADE"
-            alter_column_constraints.append(f"""{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{column_name}_fkey FOREIGN KEY ({field_info.field_name}) REFERENCES {referenced_table_name} ({referenced_column_name}) ON DELETE {on_delete}""")
-
+            alter_column_constraints.append(
+                f"""{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{column_name}_fkey FOREIGN KEY ({field_info.field_name}) REFERENCES {referenced_table_name} ({referenced_column_name}) ON DELETE {on_delete}"""
+            )
 
         final_sql = alter_column_sql + alter_column_constraints
         return final_sql
@@ -130,6 +145,7 @@ def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -
         return f" {foreign_key_sql}"
 
     return ""
+
 
 # def _translate_check(operation: AddColumnOperation) -> str:
 #     if operation.related_check is None:

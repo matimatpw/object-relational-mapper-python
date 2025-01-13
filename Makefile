@@ -12,9 +12,12 @@ start:
 	# Runs the main Python script
 	pdm run python src/zprp_orm_group_1_2024z/main.py
 
+database ?= postgres
+migration_number ?= 1
+
 orm:
 	# Runs the migration orm
-	pdm run python src/zprp_orm_group_1_2024z/scripts/orm.py ${op} ${database}
+	pdm run python src/zprp_orm_group_1_2024z/scripts/orm.py ${op} --database=${database} --migration_number=${migration_number}
 
 install_v:
 	# Installs the required dependencies with verbose and
@@ -66,6 +69,3 @@ db_d:
 db_clear:
 	# Shutdowns the database and removes volumes
 	docker compose down -v --remove-orphans
-black:
-	# Formats the code using black
-	pdm run black src/zprp_orm_group_1_2024z
