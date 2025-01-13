@@ -36,7 +36,7 @@ PostgreSQL i MySQL
 ### Wymagania wstępne
 
 Przed uruchomieniem projektu upewnij się, że masz zainstalowane:
-- Python 3.8+
+- Python 3.10+
 - make
 - pdm
 - venv

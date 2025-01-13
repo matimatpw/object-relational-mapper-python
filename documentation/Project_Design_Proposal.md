@@ -2,22 +2,22 @@
 
 # Harmonogram
 
-| ID | Cel                                                  | Deadline    |
-|----|------------------------------------------------------|-------------|
-| 01 | Utworzenie klasy BaseModel                           | 29.10.2024  |
-| 02 | Utworzenie klas modeli                               | 29.10.2024  |
-| 03 | Konfiguracja środowiska wirtualnego                  | 05.11.2024  |
-| 04 | Utworzenie silnika do połączenia z bazą danych       | 05.11.2024  |
-| 05 | Utworzenie sesji i transakcji                        | 05.11.2024  |
-| 06 | Implementacja "CRUD" (częściowa)                     | 12.11.2024  |
-| 07 | Implementacji walidacji danych                       | 12.11.2024  |
-| 08 | Gotowy prototyp                                      | 19.11.2024  |
-| 09 | Dalsza implementacja metod "CRUD"                    | 19.11.2024  |
-| 10 | Implementacja generowania plików migracyjnych        | 26.11.2024  |
-| 11 | Implementacja migracji                               | 26.11.2024  |
-| 12 | Stworzenie dokumentacji i instrukcji użytkownika     | 03.12.2024  |
-| 13 | Utworzenie i przeprowadzenie testów                  | 03.12.2024  |
-| 14 | Zakończenie projektu                                 | 10.12.2024  |
+| ID | Cel                                                  | Deadline planowany  | Deadline końcowy |
+|----|------------------------------------------------------|---------------------|------------------|
+| 01 | Utworzenie klasy BaseModel                           | 29.10.2024          | 29.10.2024       |
+| 02 | Utworzenie klas modeli                               | 29.10.2024          | 29.10.2024       |
+| 03 | Konfiguracja środowiska wirtualnego                  | 05.11.2024          | 05.11.2024       |
+| 04 | Utworzenie silnika do połączenia z bazą danych       | 05.11.2024          | 05.11.2024       |
+| 05 | Utworzenie sesji i transakcji                        | 05.11.2024          | 05.11.2024       |
+| 06 | Implementacja "CRUD" (częściowa)                     | 12.11.2024          | 12.11.2024       |
+| 07 | Implementacji walidacji danych                       | 12.11.2024          | 12.11.2024       |
+| 08 | Gotowy prototyp                                      | 19.11.2024          | 19.11.2024       |
+| 09 | Dalsza implementacja metod "CRUD"                    | 19.11.2024          | 15.12.2024       |
+| 10 | Implementacja generowania plików migracyjnych        | 26.11.2024          | 02.01.2025       |
+| 11 | Implementacja migracji                               | 26.11.2024          | 06.01.2025       |
+| 12 | Stworzenie dokumentacji i instrukcji użytkownika     | 03.12.2024          | 09.01.2025       |
+| 13 | Utworzenie i przeprowadzenie testów                  | 03.12.2024          | 11.01.2025       |
+| 14 | Zakończenie projektu                                 | 10.12.2024          | 13.01.2025       |
 
 
 # Bibliografia
@@ -49,7 +49,6 @@
 - Język programowania: Python
 - System kontroli wersji: Git
 - autoformatter: black
-- linter: ruff
 - środowiska wirtualne Pythona: venv
 - Narzędzie budowania projektu: pdm
 - testy: pytest
