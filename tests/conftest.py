@@ -1,13 +1,15 @@
 import pytest
+import shutil
+import os
 from tests.utils import (
     MY_SQL_DB_SETTINGS,
     POSTGRESQL_DB_SETTINGS,
     SQLITE_DB_SETTINGS,
-    Player,
     Hero,
     Person,
     Team,
 )
+from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
@@ -88,3 +90,20 @@ def input_data(request):
     session.insert(person4)
     session.insert(person5)
     session.commit()
+
+
+@pytest.fixture(
+    params=[
+        pytest.param(PARAM_SQLITE, id="SQLite Migration Manager"),
+        pytest.param(PARAM_MYSQL, id="MySQL Migration Manager"),
+        pytest.param(PARAM_POSTGRESQL, id="PostgreSQL Migration Manager"),
+    ]
+)
+def manager(request):
+    test_migrations_path: str = "tests/migrations/test_migrations"
+    engine_type = ENGINE_SETTINGS.get(request.param)
+    engine = create_engine(*engine_type)
+    manager = MigrationManager(engine, test_migrations_path)
+    yield manager
+    if os.path.exists(test_migrations_path):
+        shutil.rmtree(test_migrations_path)

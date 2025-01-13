@@ -1,4 +1,3 @@
-from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, AlterColumnOperation, DeleteColumnOperation
 from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operation
@@ -8,10 +7,9 @@ from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 class SchemaIntrospector:
-    engine: BaseManagerInterface = None
 
-    def __init__(self, engine: BaseManagerInterface):
-        self.engine = engine
+    def __init__(self):
+        pass
 
     def get_operations(self, project_state: ProjectState, new_models: list[BaseModel]):
         old_models_schema = project_state.models
@@ -49,6 +47,7 @@ class SchemaIntrospector:
                         if field_info is not None:
                             operations.append(AlterColumnOperation(table_name, column_name, field_info))
 
+        operations.sort(key=lambda op: op.table_name)
         return operations
 
     def _get_differences_between_columns(self, old_column: FieldInfo, new_column: FieldInfo):
@@ -75,7 +74,8 @@ class SchemaIntrospector:
 
         if all(value is None for value in diff.values()):
             return None
-
+        if old_column.field_name == "field1":
+            print(diff["unique"], diff["nullable"])
         return FieldInfo(field_name=new_column.field_name, annotation=diff["annotation"], nullable=diff["nullable"], primary_key=diff["primary_key"],
                          foreign_key=diff["foreign_key"], ondelete=diff["ondelete"], unique=diff["unique"])
 

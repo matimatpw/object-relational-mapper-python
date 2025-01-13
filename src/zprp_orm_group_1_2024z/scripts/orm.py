@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
+import logging
 
 
 load_dotenv()
@@ -37,10 +38,10 @@ def load_base_model_classes():
     Dynamically import all Python files in a folder to ensure BaseModel subclasses are loaded.
     """
     models_directory = os.getenv(
-        "MODELS_DIRECTORY",
+        "MODELS_DIRECTORYY",
         "tests/test_models"
     )
-    print(models_directory)
+
     base_dir = pathlib.Path(models_directory)
 
     for file in base_dir.rglob("*.py"):
@@ -100,23 +101,23 @@ def main():
     elif args.command == "rollback":
         rollback(manager)
     else:
-        print(f"Unknown command: {args.command}")
+        logging.error(f"Unknown command: {args.command}")
         sys.exit(1)
 
 def migrate(manager: MigrationManager):
-    print("Running database migrations...")
+    logging.info("Running database migrations...")
     manager.generate_migration(datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses)
-    print("Migrations have been generated.")
+    logging.info("Migrations have been generated.")
 
 def apply(manager: MigrationManager):
-    print("Applying migrations to database...")
+    logging.info("Applying migrations to database...")
     manager.apply_migrations()
-    print("Migrations have been applied to database.")
+    logging.info("Migrations have been applied to database.")
 
 def rollback(manager: MigrationManager):
-    print("Rolling back the last migration...")
+    logging.info("Rolling back the last migration...")
     manager.rollback_migration()
-    print("Last migration has been rolled back.")
+    logging.info("Last migration has been rolled back.")
 
 if __name__ == "__main__":
     main()
