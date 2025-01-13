@@ -16,6 +16,7 @@ def assert_database_state_with_migration_files(manager: MigrationManager):
 
             assert file_data.annotation == database_data.annotation
             assert file_data.primary_key == database_data.primary_key
+            print(model_name, field_name, file_data.foreign_key,  database_data.foreign_key)
             assert file_data.foreign_key == database_data.foreign_key
             assert file_data.ondelete == database_data.ondelete
             assert file_data.nullable == database_data.nullable
@@ -27,6 +28,8 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
     all_models = state.models
     if database_engine.manager_type == ManagerType.POSTGRESQL:
         database_schema = database_engine.exec(POSTGRES_FETCH_SCHEMA_QUERY)
+
+        # print(database_schema, "\n")
 
         for column in database_schema:
             column_info: FieldInfo = translate_postgres_schema_to_field_info(column, database_engine)

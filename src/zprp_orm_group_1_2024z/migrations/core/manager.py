@@ -85,7 +85,6 @@ class MigrationManager:
         project_state: ProjectState = self.migration_introspector.get_project_state_schema(self._load_migration_files())
         operations_up, operations_down = self.schema_introspector.get_operations(project_state, new_models)
 
-        operations_up, operations_down = self.schema_introspector.get_operations(project_state, new_models)
         migration_file: str = self.migration_generator.generate_migration_file(operations_up, operations_down)
 
         with open(path, "w") as f:

@@ -18,7 +18,6 @@ class BaseMigration:
                 sql_statements.append(result_generation)
         with Session(engine) as session:
             for statement in sql_statements:
-                print(statement)
                 session.exec(statement)
                 session.commit()
 

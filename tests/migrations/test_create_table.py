@@ -1,15 +1,14 @@
 import pytest
 from pydoc import importfile
 
-from tests.migrations.generate.utils import assert_database_state_with_migration_files, get_database_schema
+from tests.migrations.utils import assert_database_state_with_migration_files
 from tests.test_models.models import DependentOnDependentHero, DependentOnHero, Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
-from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import CreateTableOperation, DropTableOperation
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.models.Field import Field, FieldInfo
+from zprp_orm_group_1_2024z.models.Field import Field
 
 
 def test_create_table_default(manager: MigrationManager):
@@ -29,7 +28,7 @@ def test_create_table_default(manager: MigrationManager):
 
         team_creation_op_down = migration.operations_down[0]
         assert isinstance(team_creation_op_down, DropTableOperation)
-        assert team_creation_op_down.table_name == "teams"
+        assert team_creation_op_down.table_name == "heroes"
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)

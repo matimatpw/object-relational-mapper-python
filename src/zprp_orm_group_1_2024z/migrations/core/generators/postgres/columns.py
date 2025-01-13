@@ -18,10 +18,6 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
     AlterColumnOperation
 )
 
-from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
-    Constraint
-)
-
 from typing import Type, get_origin
 
 
@@ -85,7 +81,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
             alter_column_constraints.append(f"{alter_table_sql} ALTER COLUMN {column_name} SET DEFAULT {field_info.default}")
 
         for constraint in col_constraints:
-            alter_column_constraints.append(f"{alter_table_sql} ADD CONSTRAINT {column_name}_fkey {constraint}")
+            alter_column_constraints.append(f"{alter_table_sql} ADD CONSTRAINT {operation.table_name}_{column_name}_fkey {constraint}")
 
         final_sql = alter_column_sql + alter_column_constraints
 
@@ -123,9 +119,7 @@ def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -
     if field_info.foreign_key is None:
         return ""
 
-    foreign_key_info = field_info.foreign_key
-    referenced_table = foreign_key_info.referenced_table
-    referenced_column = foreign_key_info.column_mapping.get(operation.column_name)
+    referenced_table, referenced_column = field_info.foreign_key.split(".")
 
     if referenced_column:
         foreign_key_sql = f"REFERENCES {referenced_table} ({referenced_column})"

@@ -9,7 +9,7 @@ class FieldInfo(PydanticFieldInfo):
 
     def __str__(self) -> str:
         info = {
-            'annotation': self.annotation.__name__,
+            'annotation': self.annotation.__name__ if self.annotation else None,
             'field_name': self.field_name,
             'primary_key': self.primary_key,
             'foreign_key': self.foreign_key,
@@ -20,11 +20,11 @@ class FieldInfo(PydanticFieldInfo):
         return ', '.join(f'{key}={value}' for key, value in info.items() if value is not None)
 
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
-        primary_key = kwargs.pop("primary_key", False)
+        primary_key = kwargs.pop("primary_key", None)
         foreign_key = kwargs.pop("foreign_key", None)
         ondelete = kwargs.pop("ondelete", None)
-        unique = kwargs.pop("unique", False)
-        nullable = kwargs.pop("nullable", True)
+        unique = kwargs.pop("unique", None)
+        nullable = kwargs.pop("nullable", None)
         field_name = kwargs.pop("field_name", None)
 
         if ondelete is not None:
