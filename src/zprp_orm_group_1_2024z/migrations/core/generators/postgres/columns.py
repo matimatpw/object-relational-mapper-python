@@ -47,12 +47,13 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         field_info = operation.field_info
         column_sql ,_ = _translate_column_definition(
             operation.field_info,
-            [operation.field_info.foreign_key, operation.field_info.unique, operation.field_info.nullable],
             operation.column_name
         )
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
+        print("XDDDD")
+        print("1",raw_sql)
         raw_sql += _translate_reference(operation, field_info)
-        # raw_sql += _translate_check(operation)
+        print("2", raw_sql)
         print(f"{raw_sql};")
         return f"{raw_sql};"
 
@@ -100,7 +101,7 @@ class PostgresColumnTranslator(BaseColumnTranslator):
         return final_sql
 
 
-def _translate_column_definition(field_info, col_constraints: list[str], col_name: str) -> str:
+def _translate_column_definition(field_info, col_name: str) -> str:
     sql_type = get_postgres_sql_type(field_info.annotation)
     raw_sql = f"{col_name} {sql_type}"
 
@@ -113,10 +114,6 @@ def _translate_column_definition(field_info, col_constraints: list[str], col_nam
 
     if field_info.default is not None:
         raw_sql += f" DEFAULT {field_info.default}"
-
-    # Add any foreign key constraints
-    # for constraint in col_constraints:
-    #     raw_sql += f" {constraint}"
 
     return raw_sql, sql_type
 

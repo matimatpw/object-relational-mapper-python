@@ -43,6 +43,9 @@ class Team2(BaseModel):
     field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
     field_added: str = Field(unique=True, default="xdddd", nullable=True)
 
+    x : str = Field(unique=True, nullable=False, default="xdddd")
+    x2 : str = Field(unique=False, nullable=True)
+
     heroes: list["Hero"] = Relationship(back_populates="teams")
 class Team3(BaseModel):
     __tablename__ = "teams"
