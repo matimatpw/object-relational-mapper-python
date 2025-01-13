@@ -1,85 +1,128 @@
+import argparse
+from datetime import datetime
+import sys
+import os
+import importlib.util
+import pathlib
+from dotenv import load_dotenv
+from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
-from zprp_orm_group_1_2024z.managers.engine import create_engine
-from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
-from datetime import datetime
 
-logging.basicConfig(level=logging.DEBUG)
+
+load_dotenv()
 
 POSTGRESQL_DB_SETTINGS = {
-    "host": "127.0.0.1",
-    "port": "5432",
-    "database": "postgres",
-    "user": "postgres",
-    "password": "postgres",
+    "host": os.getenv("POSTGRESQL_HOST", "127.0.0.1"),
+    "port": os.getenv("POSTGRESQL_PORT", "5432"),
+    "database": os.getenv("POSTGRESQL_DATABASE", "postgres"),
+    "user": os.getenv("POSTGRESQL_USER", "postgres"),
+    "password": os.getenv("POSTGRESQL_PASSWORD", "postgres"),
 }
 
 SQLITE_DB_SETTINGS = {
-    "path": ":memory:",
+    "path": os.getenv("SQLITE_PATH", ":memory:"),
 }
 
 MY_SQL_DB_SETTINGS = {
-    "host": "localhost",
-    "user": "user",
-    "password": "password",
-    "db": "database",
-    "port": 3306,
+    "host": os.getenv("MYSQL_HOST", "localhost"),
+    "user": os.getenv("MYSQL_USER", "user"),
+    "password": os.getenv("MYSQL_PASSWORD", "password"),
+    "db": os.getenv("MYSQL_DATABASE", "database"),
+    "port": int(os.getenv("MYSQL_PORT", 3306)),
 }
 
 
-class Team(BaseModel):
-    __tablename__ = "teams"
-    id: int = Field(primary_key=True)
-    field1: int = Field(default=12)
-    field2: str = Field(unique=False, default="test", nullable=True)
+def load_base_model_classes():
+    """
+    Dynamically import all Python files in a folder to ensure BaseModel subclasses are loaded.
+    """
+    models_directory = os.getenv("MODELS_DIRECTORYY", "tests/test_models")
 
-    heroes: list["Hero"] = Relationship(back_populates="teams")
+    base_dir = pathlib.Path(models_directory)
 
-class Team2(BaseModel):
-    __tablename__ = "teams"
-    id: int = Field(primary_key=True)
-    # field1: int = Field(unique=True, nullable=True, foreign_key="heroes.id", ondelete="CASCADE")
-    field_added: str = Field(unique=True, default="asdad", nullable=False)
+    for file in base_dir.rglob("*.py"):
+        if file.name == "__init__.py":
+            continue
 
-    xd : str = Field(unique=False, nullable=False, default="aaaaa")
-    # x2 : str = Field(unique=False, nullable=True)
-
-    heroes: list["Hero"] = Relationship(back_populates="teams")
-class Team3(BaseModel):
-    __tablename__ = "teams"
-    id: int = Field(primary_key=True)
-    field1: str = Field(default="test")
-    field3_added: str = Field(unique=True)
-
-    heroes: list["Hero"] = Relationship(back_populates="teams")
-
-
-class Hero(BaseModel):
-    __tablename__ = "heroes"
-
-    id: int = Field(primary_key=True)
-    f1: int = Field(default=0)
-    f2: str = Field(default=0)
-    f4_altered: int = Field(default=0)
-
-    team_id: int = Field(foreign_key="teams.id", ondelete="CASCADE")
-    team: Team = Relationship(back_populates="heroes", related_model=Team)
+        module_name = file.stem
+        spec = importlib.util.spec_from_file_location(module_name, file)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
 
 
 def main():
-    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
-    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
-    mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
+    load_base_model_classes()
 
-    manager = MigrationManager(mysql_engine, "migrations")
-    # manager.generate_migration("all", BaseModel.subclasses)
-    # manager.generate_migration("teams2", [Team2])
-    manager.generate_migration(f"teams_{datetime.now()}", [Hero, Team2])
-    # manager.generate_migration("teams4", [Hero, Team3])
+    parser = argparse.ArgumentParser(description="ORM Command-line Utility")
+
+    parser.add_argument(
+        "command",
+        type=str,
+        help="The parameter to pass (e.g., 'generate', 'apply', 'rollback')",
+        choices=["generate", "apply", "rollback"],
+    )
+
+    parser.add_argument(
+        "--database",
+        type=str,
+        help="The parameter to pass (e.g., 'postgres', 'mysql', 'sqlite')",
+        choices=["postgres", "mysql", "sqlite"],
+        default="postgres",
+    )
+
+    parser.add_argument("--migration_number", type=int, default=None)
+
+    args = parser.parse_args()
+
+    database_type: str = "POSTGRESQL"
+    database_settings = POSTGRESQL_DB_SETTINGS
+
+    if args.database == "postgres":
+        database_type = "POSTGRESQL"
+        database_settings = POSTGRESQL_DB_SETTINGS
+    elif args.database == "mysql":
+        database_type = "MYSQL"
+        database_settings = MY_SQL_DB_SETTINGS
+    elif args.database == "sqlite":
+        database_type = "SQLITE"
+        database_settings = SQLITE_DB_SETTINGS
+
+    engine = create_engine(database_type, database_settings)
+    manager = MigrationManager(engine, "migrations")
+
+    if args.command == "generate":
+        migrate(manager)
+    elif args.command == "apply":
+        apply(manager)
+    elif args.command == "rollback":
+        rollback(manager, args.migration_number)
+    else:
+        logging.error(f"Unknown command: {args.command}")
+        sys.exit(1)
+
+
+def migrate(manager: MigrationManager):
+    logging.info("Running database migrations...")
+    manager.generate_migration(
+        datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses
+    )
+    logging.info("Migrations have been generated.")
+
+
+def apply(manager: MigrationManager):
+    logging.info("Applying migrations to database...")
     manager.apply_migrations()
-    # manager.rollback_migration("012_create_heroes_table")
-    # manager.rollback_migration("008_create_teams_table")
+    logging.info("Migrations have been applied to database.")
+
+
+def rollback(manager: MigrationManager, migration_number: int):
+    logging.info("Rolling back the last migration...")
+    manager.rollback_migration(migration_number)
+    logging.info("Last migration has been rolled back.")
+
 
 if __name__ == "__main__":
     main()

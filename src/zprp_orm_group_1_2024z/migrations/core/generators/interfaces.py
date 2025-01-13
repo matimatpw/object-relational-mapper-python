@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from os import stat
 from typing import Callable, Dict, Type
 
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
@@ -19,6 +18,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     DropTableOperation,
     TableOperation,
 )
+
 
 class UnsupportedConstraintError(TypeError):
     """Error thrown when constraint that doenst exists is used"""
@@ -67,15 +67,12 @@ class BaseColumnTranslator(ABC):
         Translate a column operation using the translation_map defined
         by the inheriting class.
         """
-        # TODO: check if it takes the child's map
         translator_function = cls.translation_map.get(operation.operation_type)
-        print("translation func: ", str(translator_function.__qualname__))
 
         if not translator_function:
             raise UnsupportedColumnOperationError(
                 f"Unsupported operation type: {operation.operation_type}"
             )
-        print("calling func: " , translator_function.__name__)
         return translator_function(operation)
 
     @staticmethod
@@ -95,8 +92,7 @@ class BaseColumnTranslator(ABC):
 
         Example:
             For SQLite, the output could be:
-            "ALTER TABLE employees ADD COLUMN department_id INTEGER REFERENCES departments (id) CHECK (department_id > 0);"
-
+            "ALTER TABLE employees ADD COLUMN department_id INTEGER REFERENCES departments (id);"
         """
 
     @staticmethod
@@ -155,7 +151,6 @@ class BaseConstraintsTranslator(ABC):
     should attach their methods to translation_map
     """
 
-    # A dictionary mapping constraint types to their translation methods
     translation_map: dict[ConstraintType, Callable[[Constraint], str]] = {}
 
     @classmethod

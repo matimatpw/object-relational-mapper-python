@@ -1,75 +1,18 @@
-from typing import Type
-from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
-from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import ConstraintType
+from zprp_orm_group_1_2024z.managers.mysql.mysql_utils import MySqlUtils
+from zprp_orm_group_1_2024z.managers.postgres.postgresql_utils import PostgresqlUtils
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
 def get_column_decorators(manager_type: ManagerType, field_info: FieldInfo):
     if manager_type == ManagerType.SQLITE:
-        return get_sqlite_column_decorators(field_info)
+        return SqliteUtils.get_column_decorators(field_info)
     if manager_type == ManagerType.POSTGRESQL:
-        return get_postgresql_column_decorators(field_info)
+        return PostgresqlUtils.get_column_decorators(field_info)
     if manager_type == ManagerType.MYSQL:
-        return get_mysql_column_decorators(field_info)
-
-
-def get_sqlite_column_decorators(field_info: FieldInfo):
-    """
-    Generate SQLite column decorators based on field attributes.
-
-    Args:
-        field_info (FieldInfo): Information about the field, such as primary_key, foreign_key, unique, and ondelete.
-
-    Returns:
-        str: The SQLite column decorators string.
-    """
-    column_decorators: str = ""
-
-    if field_info.primary_key:
-        column_decorators += " PRIMARY KEY"
-
-    if field_info.foreign_key:
-        table_name, column_name = field_info.foreign_key.split(".")
-        column_decorators += f" REFERENCES {table_name}({column_name})"
-        if field_info.ondelete:
-            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
-    if field_info.unique:
-        column_decorators += " UNIQUE"
-
-    return column_decorators
-
-
-def get_postgresql_column_decorators(field_info: FieldInfo):
-    column_decorators: str = ""
-
-    if field_info.primary_key:
-        column_decorators += " PRIMARY KEY"
-    if field_info.foreign_key:
-        table_name, column_name = field_info.foreign_key.split(".")
-        column_decorators += f" REFERENCES {table_name}({column_name})"
-        if field_info.ondelete:
-            column_decorators += f" ON DELETE {field_info.ondelete.upper()}"
-    if field_info.unique:
-        column_decorators += " UNIQUE"
-
-    return column_decorators
-
-
-def get_mysql_column_decorators(field_info: FieldInfo):
-    column_decorators: str = ""
-
-    if field_info.primary_key:
-        column_decorators += " PRIMARY KEY"
-        if not field_info.foreign_key:
-            column_decorators += " AUTO_INCREMENT"
-    if field_info.foreign_key:
-        pass
-    if field_info.unique:
-        column_decorators += " UNIQUE"
-
-    return column_decorators
+        return MySqlUtils.get_column_decorators(field_info)
 
 
 def get_model_primary_key(model: BaseModel):

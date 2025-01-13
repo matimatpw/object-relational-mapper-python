@@ -1,4 +1,5 @@
-from typing import Any, Optional, Union
+from types import UnionType
+from typing import Any, Optional, Union, get_args
 from pydantic.fields import FieldInfo as PydanticFieldInfo
 from pydantic._internal._repr import Representation
 from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
@@ -7,22 +8,40 @@ from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
 
-    def __str__(self):
-        return super().__str__()
+    def __str__(self) -> str:
+        info = {
+            "annotation": self.annotation,
+            "field_name": self.field_name,
+            "primary_key": self.primary_key,
+            "foreign_key": self.foreign_key,
+            "ondelete": self.ondelete,
+            "unique": self.unique,
+            "nullable": self.nullable,
+        }
+        return ", ".join(
+            f"{key}={value}" for key, value in info.items() if value is not None
+        )
 
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
-        primary_key = kwargs.pop("primary_key", None)#
-        foreign_key = kwargs.pop("foreign_key", None)#
-        ondelete = kwargs.pop("ondelete", None)#
-        unique = kwargs.pop("unique", None)#
-        nullable = kwargs.pop("nullable", True)#
+        primary_key = kwargs.pop("primary_key", None)
+        foreign_key = kwargs.pop("foreign_key", None)
+        ondelete = kwargs.pop("ondelete", None)
+        unique = kwargs.pop("unique", None)
+        nullable = kwargs.pop("nullable", None)
         field_name = kwargs.pop("field_name", None)
+        annotation = kwargs.pop("annotation", None)
+
+        if isinstance(annotation, UnionType):
+            non_none_types = tuple(
+                arg for arg in get_args(annotation) if arg is not type(None)
+            )
+            annotation = non_none_types[0]
 
         if ondelete is not None:
             if foreign_key is None:
                 raise RuntimeError("ondelete can only be used with foreign_key")
 
-        super().__init__(default=default, **kwargs)
+        super().__init__(default=default, annotation=annotation, **kwargs)
         self.model = None
         self.field_name = field_name
         self.field_alias = None
@@ -32,7 +51,6 @@ class FieldInfo(PydanticFieldInfo):
         self.ondelete = ondelete
         self.unique = unique
         self.nullable = nullable if not primary_key else False
-
 
     def __eq__(self, other: Any) -> BinaryExpression:
         return BinaryExpression(self, "=", other)
@@ -68,8 +86,6 @@ class FieldInfo(PydanticFieldInfo):
     def desc(self):
         self.order = "DESC"
         return self
-
-    # TODO implement __repr__
 
 
 class RelationshipInfo(Representation):
@@ -132,9 +148,9 @@ class RelationshipInfo(Representation):
 def Field(
     default: Any = None,
     *,
-    primary_key: Union[bool, None] = None,
+    primary_key: Union[bool, None] = False,
     foreign_key: Any = None,
-    unique: Union[bool, None] = None,
+    unique: Union[bool, None] = False,
     ondelete: Union[str, None] = None,
     nullable: Union[bool, None] = True,
 ) -> Any:
@@ -144,7 +160,7 @@ def Field(
         foreign_key=foreign_key,
         unique=unique,
         ondelete=ondelete,
-        nullable=nullable
+        nullable=nullable,
     )
     return field_info
 

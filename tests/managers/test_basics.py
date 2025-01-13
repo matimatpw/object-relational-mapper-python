@@ -1,6 +1,7 @@
 import pytest
+from tests.test_models.models import Country
 from tests.utils import SQLITE_DB_SETTINGS, Player, Hero
-from zprp_orm_group_1_2024z.managers.sqlite_manager import SQLiteManager
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_manager import SQLiteManager
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.session.session import Session
 from zprp_orm_group_1_2024z.models.BaseModel import DeclarativeMeta
@@ -11,7 +12,7 @@ def test_create_table(session: Session):
     result = session.get_tables()
     result.sort()
     assert result is not None, "Table should be created successfully"
-    assert result[0] == Hero.__tablename__, "Table name should match __tablename__"
+    assert result[0] == Country.__tablename__, "Table name should match __tablename__"
 
 
 def test_insert(session: Session):

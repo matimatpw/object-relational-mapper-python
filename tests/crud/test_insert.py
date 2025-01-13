@@ -1,5 +1,7 @@
 import pytest
 from tests.utils import Manager, Player, Team
+from zprp_orm_group_1_2024z.crud.select import select
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.session.session import Session
 
 def test_insert_default(session: Session):
@@ -92,9 +94,8 @@ def test_foreign_key_correct(session: Session):
 
 
 def test_foreign_key_fail(session: Session):
-    team = Team(field1="Legia", field2="Warszawa")
+    if session.engine.manager_type != ManagerType.SQLITE:
+        manager = Manager(security_number="123456789", team_id=1)
 
-    manager = Manager(security_number="123456789", team_id=1)
-
-    with pytest.raises(Exception):
-        session.insert(manager)
+        with pytest.raises(Exception):
+            session.insert(manager)

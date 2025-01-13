@@ -3,7 +3,9 @@ from zprp_orm_group_1_2024z.migrations.core.operations.operation import Operatio
 
 class MigrationGenerator:
 
-    def generate_migration_file(self, operations_up: list[Operation], operations_down: list[Operation]):
+    def generate_migration_file(
+        self, operations_up: list[Operation], operations_down: list[Operation]
+    ):
         operations_up_string: str = self._get_operations_string(operations_up)
         operations_down_string: str = self._get_operations_string(operations_down)
         return f"""

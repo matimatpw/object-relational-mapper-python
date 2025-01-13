@@ -1,7 +1,8 @@
 import sqlite3
-from typing import Any, Generic, Optional, Type, TypeVar, Union, get_origin
+from typing import Generic, Optional, TypeVar
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.utils import (
     get_column_decorators,
@@ -10,6 +11,7 @@ from zprp_orm_group_1_2024z.managers.utils import (
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
 from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import SQLiteGenerator
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -18,6 +20,7 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.SQLITE
     generator = SQLiteGenerator()
+    utils = SqliteUtils()
 
     def __init__(self):
         pass
@@ -43,7 +46,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         fields_str = ", ".join(fields) if fields else "*"
         sql = f"SELECT {fields_str} FROM {model.__tablename__}"
 
-        # Add conditions to the WHERE clause
         if conditions:
             condition_string = " AND ".join([f"{k} = ?" for k in conditions.keys()])
             sql += f" WHERE {condition_string}"
@@ -53,10 +55,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         rows = cursor.fetchall()
         cursor.close()
 
-        # Fetch column names from the cursor description
-        column_names = [description[0] for description in cursor.description]
-
-        # Map rows to model instances
         result = []
         for row in rows:
             result.append(model(*row))
@@ -72,7 +70,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         cursor = self.connection.cursor()
         cursor.execute(sql, tuple(dict(model).values()))
         self.connection.commit()
-        row_id = cursor.lastrowid
 
         last_inserted_id = cursor.lastrowid
 
@@ -122,7 +119,13 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         self.connection.commit()
         return cursor.rowcount > 0
 
-    def delete_one(self, model_or_instance: BaseModel, obj_id: int = None, obj_field = None, obj_value = None) -> bool:
+    def delete_one(
+        self,
+        model_or_instance: BaseModel,
+        obj_id: int = None,
+        obj_field=None,
+        obj_value=None,
+    ) -> bool:
         primary_key_field = get_model_primary_key(model_or_instance)
         if isinstance(model_or_instance, BaseModel):
             model = model_or_instance
@@ -148,13 +151,14 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
             if not isinstance(field_info, FieldInfo):
                 continue
             field_type = field_info.annotation
-            sql_type = self.__class__.get_sql_type(field_type)
+            sql_type = self.utils.__class__.get_sql_type(field_type)
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
             columns.append(column_string)
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
+        print(sql)
 
         cursor = self.connection.cursor()
         cursor.execute(sql)
@@ -184,35 +188,9 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         sql_statement = statement.statement if isinstance(statement, Select) else statement
 
         cursor = self.connection.cursor()
-        try:
-            print(sql_statement)
-
-            cursor.execute(sql_statement)
-
-
-            if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
-                rows = cursor.fetchall()
-                column_names = [desc[0] for desc in cursor.description]
-
-                result = [
-                    {column_names[i]: row[i] for i in range(len(row))}
-                    for row in rows
-                ]
-                return result
-        finally:
-            cursor.close()
-
-
-    @staticmethod
-    def get_sql_type(python_type: Type) -> str:
-        """Converts a Python type to an SQL type."""
-        mapping = {
-            int: "INTEGER",
-            str: "TEXT",
-            float: "REAL",
-            bool: "BOOLEAN",
-            dict: "TEXT",
-        }
-        if get_origin(python_type):
-            return mapping.get(python_type.__args__[0], "TEXT")
-        return mapping.get(python_type, "TEXT") + " NOT NULL"
+        rows = cursor.execute(select.statement).fetchall()
+        result = []
+        for row in rows:
+            row_dict = {**row}
+            result.append(row_dict)
+        return result

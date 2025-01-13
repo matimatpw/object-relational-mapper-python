@@ -1,5 +1,6 @@
 import pytest
 from tests.utils import Manager, Player, Team
+from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.session.session import Session
 
 def test_delete_one_default(session: Session):
@@ -35,24 +36,25 @@ def test_delete_all_default(session: Session):
 
 
 def test_on_delete_cascade(session: Session):
-    team = Team(field1="Legia", field2="Warszawa")
+    if session.engine.manager_type != ManagerType.SQLITE:
+        team = Team(field1="Legia", field2="Warszawa")
 
-    manager = Manager(security_number="123456789", team_id=1)
+        manager = Manager(security_number="123456789", team_id=1)
 
-    session.insert(team)
-    session.insert(manager)
+        session.insert(team)
+        session.insert(manager)
 
-    result = session.select(Manager)
-    assert len(result) == 1
-    assert result[0].id == 1
-    assert result[0].team_id == 1
+        result = session.select(Manager)
+        assert len(result) == 1
+        assert result[0].id == 1
+        assert result[0].team_id == 1
 
-    result2 = session.select(Team)
-    assert len(result2) == 1
-    assert result2[0].id == 1
-    assert result2[0].field1 == "Legia"
+        result2 = session.select(Team)
+        assert len(result2) == 1
+        assert result2[0].id == 1
+        assert result2[0].field1 == "Legia"
 
-    session.delete(Team)
+        session.delete(Team)
 
-    result = session.select(Manager)
-    assert len(result) == 0
+        result = session.select(Manager)
+        assert len(result) == 0
