@@ -3,7 +3,7 @@ from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.engine import create_engine
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
-
+from datetime import datetime
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -75,9 +75,9 @@ def main():
     manager = MigrationManager(postgresql_engine, "migrations")
     # manager.generate_migration("all", BaseModel.subclasses)
     # manager.generate_migration("teams2", [Team2])
-    manager.generate_migration("teams3", [Hero, Team2])
+    manager.generate_migration(f"teams_{datetime.now()}", [Hero, Team2])
     # manager.generate_migration("teams4", [Hero, Team3])
-    # manager.apply_migrations()
+    manager.apply_migrations()
     # manager.rollback_migration("012_create_heroes_table")
     # manager.rollback_migration("008_create_teams_table")
 
