@@ -244,3 +244,6 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "VARCHAR(255)")
+
+    def get_python_type(self, sql_type: str):
+        pass

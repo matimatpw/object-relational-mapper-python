@@ -42,26 +42,18 @@ class PostgresColumnTranslator(BaseColumnTranslator):
 
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
-        print(operation)
-        print(operation.field_info.annotation)
         field_info = operation.field_info
         column_sql ,_ = _translate_column_definition(
             operation.field_info,
             operation.column_name
         )
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
-        print("XDDDD")
-        print("1",raw_sql)
         raw_sql += _translate_reference(operation, field_info)
-        print("2", raw_sql)
-        print(f"{raw_sql};")
         return f"{raw_sql};"
 
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
-        # field_info = operation.field_info
         # PostgreSQL allows CASCADE to handle dependent objects automatically
-        print("SQL -> " ,f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;")
         return f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name} CASCADE;"
 
     @staticmethod
@@ -97,7 +89,6 @@ class PostgresColumnTranslator(BaseColumnTranslator):
 
         final_sql = alter_column_sql + alter_column_constraints
 
-        print("SQL ->", final_sql)
         return final_sql
 
 

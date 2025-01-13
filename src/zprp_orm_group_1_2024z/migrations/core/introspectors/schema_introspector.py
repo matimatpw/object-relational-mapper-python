@@ -31,17 +31,18 @@ class SchemaIntrospector:
             if table_name not in old_models:
                 operations.append(CreateTableOperation(table_name, new_models[table_name]))
             elif table_name in old_models and table_name not in new_models:
-                operations.append(DropTableOperation(table_name))
+                operations.append(DropTableOperation(table_name, old_models[table_name]))
             else:
                 old_columns = old_models[table_name]
                 new_columns = new_models[table_name]
                 all_columns = list(set(old_columns.keys()).union(new_columns.keys()))
                 for column_name in all_columns:
                     if column_name not in old_columns:
-                        new_column_field_info: FieldInfo = new_columns[column_name]
-                        operations.append(AddColumnOperation(table_name, column_name, new_column_field_info))
+                        new_column: FieldInfo = new_columns[column_name]
+                        operations.append(AddColumnOperation(table_name, column_name, new_column))
                     elif column_name in old_columns and column_name not in new_columns:
-                        operations.append(DeleteColumnOperation(table_name, column_name))
+                        old_column: FieldInfo = old_columns[column_name]
+                        operations.append(DeleteColumnOperation(table_name, column_name, old_column))
                     else:
                         old_column: FieldInfo = old_columns[column_name]
                         new_column: FieldInfo = new_columns[column_name]
@@ -75,6 +76,7 @@ class SchemaIntrospector:
 
         if all(value is None for value in diff.values()):
             return None
+
         return FieldInfo(field_name=new_column.field_name, annotation=diff["annotation"], nullable=diff["nullable"], primary_key=diff["primary_key"],
                          foreign_key=diff["foreign_key"], ondelete=diff["ondelete"], unique=diff["unique"])
 
@@ -122,5 +124,5 @@ class SchemaIntrospector:
         sorted_tables.reverse()
         remaining_tables = set(all_tables) - set(sorted_tables)
         sorted_tables.extend(remaining_tables)
-        print(sorted_tables)
         return sorted_tables
+

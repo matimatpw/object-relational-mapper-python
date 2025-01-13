@@ -194,7 +194,6 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         """
         sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            print(sql_statement)
             cursor.execute(sql_statement)
             if((isinstance(statement, Select) or sql_statement.strip().startswith("SELECT"))):
                 rows = cursor.fetchall()
@@ -220,3 +219,15 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
         return mapping.get(python_type, "TEXT")
+
+    def get_python_type(self, sql_type: str) -> Type:
+        """Converts sql type to Python type"""
+        mapping = {
+            "integer": int,
+            "text": str,
+            "real": float,
+            "boolean": bool,
+            "json": dict,
+            "timestamp without time zone": datetime
+        }
+        return mapping.get(sql_type)

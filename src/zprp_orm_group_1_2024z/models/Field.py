@@ -7,15 +7,24 @@ from zprp_orm_group_1_2024z.crud.utils import BinaryExpression
 class FieldInfo(PydanticFieldInfo):
     """A class to store extra metadata for the custom Field."""
 
-    def __str__(self):
-        return super().__str__()
+    def __str__(self) -> str:
+        info = {
+            'annotation': self.annotation.__name__,
+            'field_name': self.field_name,
+            'primary_key': self.primary_key,
+            'foreign_key': self.foreign_key,
+            'ondelete': self.ondelete,
+            'unique': self.unique,
+            'nullable': self.nullable
+        }
+        return ', '.join(f'{key}={value}' for key, value in info.items() if value is not None)
 
     def __init__(self, default: Any = None, **kwargs: Any) -> None:
-        primary_key = kwargs.pop("primary_key", None)#
-        foreign_key = kwargs.pop("foreign_key", None)#
-        ondelete = kwargs.pop("ondelete", None)#
-        unique = kwargs.pop("unique", None)#
-        nullable = kwargs.pop("nullable", True)#
+        primary_key = kwargs.pop("primary_key", False)
+        foreign_key = kwargs.pop("foreign_key", None)
+        ondelete = kwargs.pop("ondelete", None)
+        unique = kwargs.pop("unique", False)
+        nullable = kwargs.pop("nullable", True)
         field_name = kwargs.pop("field_name", None)
 
         if ondelete is not None:
@@ -132,9 +141,9 @@ class RelationshipInfo(Representation):
 def Field(
     default: Any = None,
     *,
-    primary_key: Union[bool, None] = None,
+    primary_key: Union[bool, None] = False,
     foreign_key: Any = None,
-    unique: Union[bool, None] = None,
+    unique: Union[bool, None] = False,
     ondelete: Union[str, None] = None,
     nullable: Union[bool, None] = True,
 ) -> Any:

@@ -1,6 +1,7 @@
 import pytest
 from pydoc import importfile
 
+from tests.migrations.generate.utils import assert_database_state_with_migration_files
 from tests.test_models.models import Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
@@ -44,6 +45,9 @@ def test_alter_column_default(manager: MigrationManager):
         assert team_creation_op_up.field_info.annotation.__name__ == "int"
         assert not team_creation_op_up.field_info.unique
 
+        manager.apply_migrations()
+        assert_database_state_with_migration_files(manager)
+
 
 def test_alter_column_foreign_key(manager: MigrationManager):
     if manager.engine.manager_type == ManagerType.POSTGRESQL:
@@ -61,3 +65,6 @@ def test_alter_column_foreign_key(manager: MigrationManager):
         assert team_creation_op_up.column_name == "field2"
         assert team_creation_op_up.field_info.foreign_key == "heroes.id"
         assert team_creation_op_up.field_info.ondelete == "CASCADE"
+
+        manager.apply_migrations()
+        assert_database_state_with_migration_files(manager)
