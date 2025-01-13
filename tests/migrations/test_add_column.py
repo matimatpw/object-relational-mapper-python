@@ -53,6 +53,9 @@ def test_add_column_default(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)
+
 
 def test_add_column_with_foreign_key(manager: MigrationManager):
     if manager.engine.manager_type == ManagerType.POSTGRESQL:
@@ -73,3 +76,6 @@ def test_add_column_with_foreign_key(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration("002_add_column")
+        assert_database_state_with_migration_files(manager, 1)

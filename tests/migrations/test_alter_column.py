@@ -36,6 +36,7 @@ def test_alter_column_default(manager: MigrationManager):
         migration: BaseMigration = module.Migration()
 
         assert len(migration.operations_up) == 1
+        assert len(migration.operations_down) == 1
 
         team_creation_op_up = migration.operations_up[0]
         assert isinstance(team_creation_op_up, AlterColumnOperation)
@@ -48,6 +49,9 @@ def test_alter_column_default(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
+        manager.rollback_migration("002_alter_column")
+        assert_database_state_with_migration_files(manager, 1)
+
 
 def test_alter_column_foreign_key(manager: MigrationManager):
     if manager.engine.manager_type == ManagerType.POSTGRESQL:
@@ -58,6 +62,7 @@ def test_alter_column_foreign_key(manager: MigrationManager):
         migration: BaseMigration = module.Migration()
 
         assert len(migration.operations_up) == 1
+        assert len(migration.operations_down) == 1
 
         team_creation_op_up = migration.operations_up[0]
         assert isinstance(team_creation_op_up, AlterColumnOperation)
@@ -68,3 +73,9 @@ def test_alter_column_foreign_key(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration("002_alter_column")
+        assert_database_state_with_migration_files(manager, 1)
+
+        manager.rollback_migration("001_all")
+        assert_database_state_with_migration_files(manager, 0)

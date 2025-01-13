@@ -40,3 +40,6 @@ def test_delete_column_default(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)

@@ -19,17 +19,6 @@ class ColumnOperation(Operation):
     column_name: str
     field_info: FieldInfo
 
-    def get_related_foreign_keys(self, field_info: FieldInfo) -> list[str]:
-        foreign_keys = []
-
-        if field_info.foreign_key:
-            table_name, column_name = field_info.foreign_key.split(".")
-            on_delete = field_info.ondelete if field_info.ondelete else "CASCADE"
-
-            foreign_keys.append(f"FOREIGN KEY ({field_info.field_name}) REFERENCES {table_name} ({column_name}) ON DELETE {on_delete}")
-
-        return foreign_keys
-
     def stringify_to_migration(self) -> str:
         pass
 

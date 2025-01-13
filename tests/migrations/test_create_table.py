@@ -33,6 +33,9 @@ def test_create_table_default(manager: MigrationManager):
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
 
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)
+
 
 
 def test_create_table_when_already_exists(manager: MigrationManager):
@@ -48,6 +51,9 @@ def test_create_table_when_already_exists(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)
 
 
 def test_create_tables_with_multiple_foreign_keys(manager: MigrationManager):
@@ -71,6 +77,9 @@ def test_create_tables_with_multiple_foreign_keys(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)
 
 
 class TeamLinked(BaseModel):
@@ -103,3 +112,6 @@ def test_create_tables_with_linking_table(manager: MigrationManager):
 
         manager.apply_migrations()
         assert_database_state_with_migration_files(manager)
+
+        manager.rollback_migration()
+        assert_database_state_with_migration_files(manager, 0)

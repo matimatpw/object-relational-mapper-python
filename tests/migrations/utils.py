@@ -5,8 +5,13 @@ from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectS
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
-def assert_database_state_with_migration_files(manager: MigrationManager):
-    files_state: ProjectState = manager.migration_introspector.get_project_state_schema(manager._load_migration_files())
+def assert_database_state_with_migration_files(manager: MigrationManager, latest_migration_file_number: int = None):
+    all_migration_files: list[str] = manager._load_migration_files()
+    migrations_files_to_use: list[str] = all_migration_files[:latest_migration_file_number] if latest_migration_file_number else all_migration_files
+    if latest_migration_file_number == 0:
+        migrations_files_to_use = []
+        
+    files_state: ProjectState = manager.migration_introspector.get_project_state_schema(migrations_files_to_use)
     database_state: ProjectState = get_database_schema(manager.engine)
 
     for model_name, model in files_state.models.items():
@@ -16,7 +21,6 @@ def assert_database_state_with_migration_files(manager: MigrationManager):
 
             assert file_data.annotation == database_data.annotation
             assert file_data.primary_key == database_data.primary_key
-            print(model_name, field_name, file_data.foreign_key,  database_data.foreign_key)
             assert file_data.foreign_key == database_data.foreign_key
             assert file_data.ondelete == database_data.ondelete
             assert file_data.nullable == database_data.nullable

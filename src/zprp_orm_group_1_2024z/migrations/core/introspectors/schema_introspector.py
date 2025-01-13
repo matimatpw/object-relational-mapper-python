@@ -70,7 +70,7 @@ class SchemaIntrospector:
         if new_column.primary_key != old_column.primary_key:
             diff["primary_key"] = not old_column.primary_key
         if new_column.foreign_key != old_column.foreign_key:
-            diff["foreign_key"] = new_column.foreign_key
+            diff["foreign_key"] = new_column.foreign_key if new_column.foreign_key is not None else False
         if new_column.ondelete != old_column.ondelete:
             diff["ondelete"] = new_column.ondelete
         if new_column.unique != old_column.unique:
