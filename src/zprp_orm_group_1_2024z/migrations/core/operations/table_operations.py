@@ -16,23 +16,23 @@ class TableOperation(Operation):
 class CreateTableOperation(TableOperation):
 
     def stringify_to_migration(self) -> str:
-        fields_string: str = "{\n"
-        for index, (field_name, field_info) in enumerate(self.fields.items()):
-            fields_string += f'"{field_name}": {get_field_info_migration_string(field_name, field_info)}'
-            if index != len(self.fields):
-                fields_string += ",\n"
-        fields_string += "}"
-        return f"""CreateTableOperation(table_name="{self.table_name}", fields={fields_string})"""
+        return f"""CreateTableOperation(table_name="{self.table_name}", fields={generate_fields_string(self.fields)})"""
 
 
 @dataclass(frozen=True)
 class DropTableOperation(TableOperation):
 
     def stringify_to_migration(self) -> str:
-        fields_string: str = "{\n"
-        for index, (field_name, field_info) in enumerate(self.fields.items()):
-            fields_string += f'"{field_name}": {get_field_info_migration_string(field_name, field_info)}'
-            if index != len(self.fields):
-                fields_string += ",\n"
-        fields_string += "}"
-        return f"""DropTableOperation(table_name="{self.table_name}", fields={fields_string})"""
+        return f"""DropTableOperation(table_name="{self.table_name}", fields={generate_fields_string(self.fields)})"""
+
+
+def generate_fields_string(fields: dict[str, FieldInfo]):
+    fields_string: str = "{\n"
+    for index, (field_name, field_info) in enumerate(fields.items()):
+        fields_string += (
+            f'"{field_name}": {get_field_info_migration_string(field_name, field_info)}'
+        )
+        if index != len(fields):
+            fields_string += ",\n"
+    fields_string += "}"
+    return fields_string

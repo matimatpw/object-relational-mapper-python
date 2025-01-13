@@ -9,24 +9,16 @@ class BaseMigration:
     operations_down: list[Operation] = []
 
     def up(self, engine: BaseManagerInterface):
-        sql_statements: list[str] = []
-        for operation in self.operations_up:
-            result_generation: str | list[str] = (
-                engine.generator.translate_operation_to_SQL(operation)
-            )
-            if isinstance(result_generation, list):
-                for statement in result_generation:
-                    sql_statements.append(statement)
-            else:
-                sql_statements.append(result_generation)
-        with Session(engine) as session:
-            for statement in sql_statements:
-                session.exec(statement)
-                session.commit()
+        self._run_operations(self.operations_up, engine)
 
     def down(self, engine: BaseManagerInterface):
+        self._run_operations(self.operations_down, engine)
+
+    def _run_operations(
+        self, operations: list[Operation], engine: BaseManagerInterface
+    ):
         sql_statements: list[str] = []
-        for operation in self.operations_down:
+        for operation in operations:
             result_generation: str | list[str] = (
                 engine.generator.translate_operation_to_SQL(operation)
             )

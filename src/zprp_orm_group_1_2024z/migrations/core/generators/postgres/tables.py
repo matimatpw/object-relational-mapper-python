@@ -1,3 +1,4 @@
+from zprp_orm_group_1_2024z.managers.postgres.postgresql_utils import PostgresqlUtils
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseTableTranslator,
 )
@@ -10,7 +11,6 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     CreateTableOperation,
     DropTableOperation,
 )
-from typing import Type, get_origin
 
 
 class PostgreSQLTableTranslator(BaseTableTranslator):
@@ -31,7 +31,9 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
         foreign_keys = []
 
         for field_name, field_info in operation.fields.items():
-            col_def = f"{field_name} {get_postgres_sql_type(field_info.annotation)}"
+            col_def = (
+                f"{field_name} {PostgresqlUtils.get_sql_type(field_info.annotation)}"
+            )
 
             if not field_info.nullable:
                 col_def += " NOT NULL"
@@ -68,17 +70,3 @@ class PostgreSQLTableTranslator(BaseTableTranslator):
     def translate_drop_table_operation(operation: DropTableOperation) -> str:
         raw_sql = f"DROP TABLE {operation.table_name};"
         return raw_sql
-
-
-def get_postgres_sql_type(python_type: Type) -> str:
-    """Converts a Python type to an SQL type."""
-    mapping = {
-        int: "INTEGER",
-        str: "TEXT",
-        float: "REAL",
-        bool: "BOOLEAN",
-        dict: "JSON",
-    }
-    if get_origin(python_type):
-        return mapping.get(python_type.__args__[0], "TEXT")
-    return mapping.get(python_type, "TEXT")

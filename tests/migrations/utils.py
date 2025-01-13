@@ -1,5 +1,6 @@
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.managers.postgres.postgresql_utils import PostgresqlUtils
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
@@ -10,7 +11,7 @@ def assert_database_state_with_migration_files(manager: MigrationManager, latest
     migrations_files_to_use: list[str] = all_migration_files[:latest_migration_file_number] if latest_migration_file_number else all_migration_files
     if latest_migration_file_number == 0:
         migrations_files_to_use = []
-        
+
     files_state: ProjectState = manager.migration_introspector.get_project_state_schema(migrations_files_to_use)
     database_state: ProjectState = get_database_schema(manager.engine)
 
@@ -33,10 +34,8 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
     if database_engine.manager_type == ManagerType.POSTGRESQL:
         database_schema = database_engine.exec(POSTGRES_FETCH_SCHEMA_QUERY)
 
-        # print(database_schema, "\n")
-
         for column in database_schema:
-            column_info: FieldInfo = translate_postgres_schema_to_field_info(column, database_engine)
+            column_info: FieldInfo = translate_postgres_schema_to_field_info(column)
             if column["table_name"] not in all_models:
                 all_models[column["table_name"]] = {column["column_name"]: column_info}
             else:
@@ -49,8 +48,8 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
     return state
 
 
-def translate_postgres_schema_to_field_info(column_data, engine: BaseManagerInterface) -> FieldInfo:
-    annotation = engine.get_python_type(column_data["data_type"])
+def translate_postgres_schema_to_field_info(column_data) -> FieldInfo:
+    annotation = PostgresqlUtils.get_python_type(column_data["data_type"])
     primary_key: bool = True if column_data["is_primary_key"] is not None else False
     foreign_key: str = column_data["foreign_key"]
     ondelete: str = column_data["on_delete"] if column_data["on_delete"] != "NO ACTION" else None

@@ -9,15 +9,15 @@ test_cov:
 	pytest --cov=src
 
 start:
-	# Runs the main Python script
-	pdm run python src/zprp_orm_group_1_2024z/main.py
+	# Runs the example Python script
+	pdm run python src/zprp_orm_group_1_2024z/example.py
 
 database ?= postgres
 migration_number ?= 1
 
 orm:
 	# Runs the migration orm
-	pdm run python src/zprp_orm_group_1_2024z/scripts/orm.py ${op} --database=${database} --migration_number=${migration_number}
+	pdm run python src/zprp_orm_group_1_2024z/main.py ${op} --database=${database} --migration_number=${migration_number}
 
 install_v:
 	# Installs the required dependencies with verbose and

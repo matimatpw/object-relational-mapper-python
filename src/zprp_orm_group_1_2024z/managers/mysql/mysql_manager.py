@@ -1,9 +1,8 @@
-from typing_extensions import is_protocol
 import pymysql
-from typing import List, Type, Dict, Any, Optional, TypeVar, Generic, get_origin, Union
-
+from typing import Any, Optional, TypeVar, Generic
 import pymysql.cursors
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
+from zprp_orm_group_1_2024z.managers.mysql.mysql_utils import MySqlUtils
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.crud.select import Select
@@ -22,6 +21,7 @@ T = TypeVar("T", bound=BaseModel)
 class MySQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.MYSQL
+    utils = MySqlUtils()
 
     def __init__(self):
         pass
@@ -166,7 +166,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
             if not isinstance(field_info, FieldInfo):
                 continue
             field_type = field_info.annotation
-            sql_type = self.get_sql_type(field_type)
+            sql_type = self.utils.__class__.get_sql_type(field_type)
             if field_info.foreign_key:
                 table_name, column_name = field_info.foreign_key.split(".")
                 foreign_keys.append(
@@ -174,8 +174,6 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 )
                 if field_info.ondelete:
                     foreign_keys[-1] += f" ON DELETE {field_info.ondelete.upper()}"
-                # else:
-                #     foreign_keys[-1] += " ON DELETE SET NULL"
 
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
@@ -183,13 +181,11 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         columns.extend(foreign_keys)
 
-        # Join all column definitions to form the full CREATE TABLE statement
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
 
         logging.info(f"Creating table {model.__tablename__} with SQL: {sql}")
 
-        # Execute the SQL query to create the table
         with self.connection.cursor() as cursor:
             cursor.execute(sql)
             self.connection.commit()
@@ -232,20 +228,3 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 row_dict = {**row}
                 result.append(row_dict)
             return result
-
-    @staticmethod
-    def get_sql_type(python_type: Type) -> str:
-        """Converts a Python type to an SQL type."""
-        mapping = {
-            int: "INT",
-            str: "VARCHAR(255)",
-            float: "REAL",
-            bool: "BOOLEAN",
-            dict: "TEXT",
-        }
-        if get_origin(python_type):
-            return mapping.get(python_type.__args__[0], "TEXT")
-        return mapping.get(python_type, "VARCHAR(255)")
-
-    def get_python_type(self, sql_type: str):
-        pass

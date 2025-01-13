@@ -37,34 +37,16 @@ class MigrationIntrospector:
     def handle_operation(self, state: ProjectState, op: Operation):
         models = state.models
         if isinstance(op, CreateTableOperation):
-            if op.table_name in models:
-                pass  # Error
             models[op.table_name] = {
                 field_name: field for field_name, field in op.fields.items()
             }
         elif isinstance(op, DropTableOperation):
-            if op.table_name not in models:
-                pass  # Error
             del models[op.table_name]
         elif isinstance(op, AddColumnOperation):
-            if op.table_name not in models or (
-                op.table_name in models and op.column_name in models[op.table_name]
-            ):
-                pass  # Error
             models[op.table_name][op.column_name] = op.field_info
         elif isinstance(op, DeleteColumnOperation):
-            if (
-                op.table_name not in models
-                or op.column_name not in models[op.table_name]
-            ):
-                pass  # Error
             del models[op.table_name][op.column_name]
         elif isinstance(op, AlterColumnOperation):
-            if (
-                op.table_name not in models
-                or op.column_name not in models[op.table_name]
-            ):
-                pass  # Error
             column: FieldInfo = models[op.table_name][op.column_name]
             models[op.table_name][op.column_name] = combine_field_info(
                 column, op.field_info

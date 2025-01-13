@@ -8,4 +8,4 @@ class MigrationLogModel(BaseModel):
 
     id: int = Field(primary_key=True)
     migration_name: str = Field(unique=True, nullable=False)
-    applied_at: datetime = Field()
+    applied_at: datetime = Field(nullable=False)

@@ -1,9 +1,9 @@
-from datetime import datetime
 import psycopg2
-from typing import Type, Optional, TypeVar, Generic, get_origin, Union
+from typing import Optional, TypeVar, Generic, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
+from zprp_orm_group_1_2024z.managers.postgres.postgresql_utils import PostgresqlUtils
 from zprp_orm_group_1_2024z.managers.utils import (
     get_column_decorators,
     get_model_primary_key,
@@ -21,6 +21,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
     connection = None
     manager_type = ManagerType.POSTGRESQL
     generator = PostgresGenerator()
+    utils = PostgresqlUtils()
 
     def __init__(self):
         pass
@@ -161,7 +162,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
             sql_type = (
                 "SERIAL"
                 if field_info.primary_key
-                else self.__class__.get_sql_type(field_type)
+                else self.utils.__class__.get_sql_type(field_type)
             )
             column_string = f"{field} {sql_type}"
             column_string += get_column_decorators(self.manager_type, field_info)
@@ -221,30 +222,3 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     row_dict = {column_names[i]: row[i] for i in range(len(row))}
                     result.append(row_dict)
                 return result
-
-    @staticmethod
-    def get_sql_type(python_type: Type) -> str:
-        """Converts a Python type to an SQL type."""
-        mapping = {
-            int: "INTEGER",
-            str: "TEXT",
-            float: "REAL",
-            bool: "BOOLEAN",
-            dict: "JSON",
-            datetime: "TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
-        }
-        if get_origin(python_type):
-            return mapping.get(python_type.__args__[0], "TEXT")
-        return mapping.get(python_type, "TEXT")
-
-    def get_python_type(self, sql_type: str) -> Type:
-        """Converts sql type to Python type"""
-        mapping = {
-            "integer": int,
-            "text": str,
-            "real": float,
-            "boolean": bool,
-            "json": dict,
-            "timestamp without time zone": datetime,
-        }
-        return mapping.get(sql_type)
