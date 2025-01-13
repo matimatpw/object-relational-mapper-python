@@ -17,7 +17,7 @@ class TeamModified(BaseModel):
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
 
-def test_add_column_default(manager: MigrationManager):
+def test_delete_column_default(manager: MigrationManager):
     if manager.engine.manager_type == ManagerType.POSTGRESQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("delete_column", [TeamModified, Hero])
