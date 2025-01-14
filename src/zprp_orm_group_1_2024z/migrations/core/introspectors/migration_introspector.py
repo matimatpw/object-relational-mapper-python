@@ -51,19 +51,8 @@ class MigrationIntrospector:
             models[op.table_name][op.column_name] = combine_field_info(
                 column, op.field_info
             )
-#             self.update_constraints_for_column(models, op.table_name, op.column_name, op.field_info)
 
-# def update_constraints_for_column(self, models, table_name, column_name, field_info: FieldInfo):
-#     """
-#     Updates constraints when a column is altered.
-#     """
-#     if field_info.foreign_key:
-#         models[table_name][column_name].foreign_key = field_info.foreign_key
-#     if field_info.primary_key:
-#         models[table_name][column_name].primary_key = field_info.primary_key
-#     if field_info.unique:
-#         models[table_name][column_name].unique = field_info.unique
-
+            
 def combine_field_info(field_info: FieldInfo, changes: FieldInfo):
     field_info.field_name = changes.field_name
     if changes.annotation is not None and changes.annotation != field_info.annotation:

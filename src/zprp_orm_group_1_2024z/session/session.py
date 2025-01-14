@@ -34,7 +34,6 @@ class Session:
         Insert the model instance, resolving relationships recursively
         and delegating actual insertion to the engine.
         """
-        # self.connection.get_transaction_status()
         model_instance._sa_conn = self
 
         relationships = model_instance.relationship_fields()

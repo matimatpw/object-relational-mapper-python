@@ -145,6 +145,7 @@ tox
 - Rozwinięcie biblioteki o bardziej skomplikowane struktury bazy danych np. indeksy, funkcje, kursory
 - Dodanie większej ilości parametrów do klasy Field i ich obsługa np. onupdate
 - Dodanie obsługi kolejnych relacyjnych baz danych np. Oracle Database
+- Dependencies dodane do migracji, czyli zależności jakie migracje muszą powstać
 
 
 ---

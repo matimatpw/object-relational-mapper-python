@@ -38,7 +38,7 @@ def load_base_model_classes():
     """
     Dynamically import all Python files in a folder to ensure BaseModel subclasses are loaded.
     """
-    models_directory = os.getenv("MODELS_DIRECTORYY", "tests/test_models")
+    models_directory = os.getenv("MODELS_DIRECTORYY", "example_models")
 
     base_dir = pathlib.Path(models_directory)
 
@@ -106,6 +106,9 @@ def main():
 
 def migrate(manager: MigrationManager):
     logging.info("Running database migrations...")
+    for subclass in BaseModel.subclasses:
+        print(subclass)
+        print("\n")
     manager.generate_migration(
         datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses
     )

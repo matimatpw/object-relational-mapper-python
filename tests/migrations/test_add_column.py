@@ -1,6 +1,5 @@
 import pytest
 from pydoc import importfile
-
 from tests.migrations.utils import assert_database_state_with_migration_files
 from tests.test_models.models import Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType

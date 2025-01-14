@@ -32,8 +32,8 @@ class AddColumnOperation(ColumnOperation):
     operation_type: OperationType = OperationType.CREATE
 
     def stringify_to_migration(self):
-        return f"""AddColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
-                field_info={get_field_info_migration_string(self.field_info.field_name, self.field_info)})"""
+        return f"""AddColumnOperation(table_name="{self.table_name}", \tcolumn_name="{self.column_name}",
+                \tfield_info={get_field_info_migration_string(self.field_info.field_name, self.field_info)})"""
 
 
 @dataclass(frozen=True)
