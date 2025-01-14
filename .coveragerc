@@ -1,0 +1,4 @@
+[run]
+omit =
+    src/zprp_orm_group_1_2024z/main.py
+    src/zprp_orm_group_1_2024z/example.py

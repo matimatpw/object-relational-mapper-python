@@ -6,7 +6,7 @@ test:
 
 test_cov:
 	# Runs pytest with coverage
-	pytest --cov=src
+	pytest --cov=src --cov-config=.coveragerc
 
 start:
 	# Runs the example Python script
