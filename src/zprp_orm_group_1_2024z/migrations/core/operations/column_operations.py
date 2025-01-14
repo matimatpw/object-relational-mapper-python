@@ -6,7 +6,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.utils import (
     get_field_info_migration_string,
 )
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
-
+import logging
 
 class OperationType(enum.Enum):
     CREATE = "CREATE"

@@ -10,7 +10,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import C
 
 
 def test_drop_table_default(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("drop_all", [])
 

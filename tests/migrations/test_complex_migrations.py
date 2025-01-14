@@ -31,7 +31,7 @@ class CountryModified(BaseModel):
 
 
 def test_multiple_migrations(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
 
         manager.generate_migration("all", [Team, Hero, Country])
         module = importfile(f"{manager.migration_folder}/001_all.py")

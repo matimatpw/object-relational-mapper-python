@@ -29,6 +29,7 @@ class MySqlUtils:
             float: "REAL",
             bool: "BOOLEAN",
             dict: "TEXT",
+            datetime: "DATETIME"
         }
         if get_origin(python_type):
             return mapping.get(python_type.__args__[0], "TEXT")
