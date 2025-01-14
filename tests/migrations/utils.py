@@ -31,6 +31,10 @@ def assert_database_state_with_migration_files(
             file_data: FieldInfo = files_state.models[model_name][field_name]
             database_data: FieldInfo = database_state.models[model_name][field_name]
 
+            print(f"Model: {model_name}, Field: {field_name}")
+            print(f"From Migration Files - Unique: {file_data.unique}")
+            print(f"From Database Schema - Unique: {database_data.unique}")
+
             assert file_data.annotation == database_data.annotation
             assert file_data.primary_key == database_data.primary_key
             assert file_data.foreign_key == database_data.foreign_key
@@ -122,15 +126,35 @@ def get_sqlite_schema(database_engine: BaseManagerInterface) -> list:
                 ),
                 "foreign_key": None,  # This can be set later if required
                 "on_delete": None,  # This should be fetched if available
-                "is_unique": (
-                    1 if column_name in unique_columns else 0
-                ),  # Check if part of unique index
+                "is_unique": column_unique(database_engine, table_name, column_name),
             }
 
-            # Add the column's info directly to the schema list
             schema.append(column_info)
 
     return schema
+
+
+def column_unique(database_connection, table_name, column_name):
+    """
+    Check if a column in a given table has a unique constraint in SQLite.
+
+    Args:
+        database_connection: SQLite database connection object.
+        table_name (str): The name of the table.
+        column_name (str): The name of the column to check.
+
+    Returns:
+        bool: True if the column has a unique constraint, False otherwise.
+    """
+    index_list = database_connection.exec(f"PRAGMA index_list({table_name});")
+    for index in index_list:
+        if index["unique"] == 1:  # Check if the index is unique
+            index_name = index["name"]
+            index_info = database_connection.exec(f"PRAGMA index_info({index_name});")
+            # Check if the column is part of this unique index
+            if any(column["name"] == column_name for column in index_info):
+                return True
+    return False
 
 
 def translate_postgres_schema_to_field_info(column_data) -> FieldInfo:
@@ -163,7 +187,8 @@ def translate_mysql_schema_to_field_info(column_data) -> FieldInfo:
     if column_data["is_primary_key"] in ["UNI"]:
         column_data["is_unique"] = 1
 
-    unique: bool = bool(column_data["is_unique"])
+    unique: bool = bool(column_data.get("is_unique", False))
+
     return FieldInfo(
         annotation=annotation,
         primary_key=primary_key,
@@ -284,37 +309,4 @@ LEFT JOIN
     AND ku.COLUMN_NAME = c.COLUMN_NAME
 WHERE
     c.TABLE_SCHEMA = DATABASE();
-"""
-
-SQLITE_FETCH_SCHEMA_QUERY: str = """
-SELECT 
-    m.name AS table_name,
-    p.name AS column_name,
-    CASE WHEN p."notnull" = 1 THEN 'NO' ELSE 'YES' END AS is_nullable,
-    p.type AS data_type,
-    CASE WHEN p.pk > 0 THEN 'YES' ELSE 'NO' END AS is_primary_key,
-    fk."table" AS foreign_table,
-    fk."from" AS foreign_column,
-    fk."to" AS referenced_column,
-    fk."on_delete",
-    EXISTS (
-        SELECT 1
-        FROM sqlite_master ui
-        WHERE ui.type = 'index'
-          AND ui.tbl_name = m.name
-          AND ui.sql LIKE '%' || p.name || '%'
-          AND ui.sql LIKE '%UNIQUE%'
-    ) AS is_unique
-FROM 
-    sqlite_master m
-JOIN 
-    pragma_table_info(m.name) p 
-    ON m.name = p.name
-LEFT JOIN 
-    pragma_foreign_key_list(m.name) fk 
-    ON fk."from" = p.name
-WHERE 
-    m.type = 'table'
-ORDER BY 
-    m.name, p.cid;
 """

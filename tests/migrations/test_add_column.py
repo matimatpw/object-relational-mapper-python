@@ -6,9 +6,13 @@ from tests.test_models.models import Hero, Team
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.base_migration import BaseMigration
-from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import AddColumnOperation, DeleteColumnOperation
+from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
+    AddColumnOperation,
+    DeleteColumnOperation,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.models.Field import Field, Relationship
+
 
 class TeamModified(BaseModel):
     __tablename__ = "teams"
@@ -19,18 +23,25 @@ class TeamModified(BaseModel):
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
+
 class TeamModified2(BaseModel):
     __tablename__ = "teams"
     id: int = Field(primary_key=True)
     field1: int = Field(default=12)
     field2: str = Field(unique=True)
-    field_added: int = Field(nullable=False, foreign_key="heroes.id", ondelete="CASCADE")
+    field_added: int = Field(
+        nullable=False, foreign_key="heroes.id", ondelete="CASCADE"
+    )
 
     heroes: list["Hero"] = Relationship(back_populates="teams")
 
 
 def test_add_column_default(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if (
+        manager.engine.manager_type == ManagerType.MYSQL
+        or manager.engine.manager_type == ManagerType.POSTGRESQL
+        or manager.engine.manager_type == ManagerType.SQLITE
+    ):
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("add_column", [TeamModified, Hero])
 
@@ -58,7 +69,10 @@ def test_add_column_default(manager: MigrationManager):
 
 
 def test_add_column_with_foreign_key(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL or manager.engine.manager_type == ManagerType.MYSQL:
+    if (
+        manager.engine.manager_type == ManagerType.POSTGRESQL
+        or manager.engine.manager_type == ManagerType.MYSQL
+    ):
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("add_column", [TeamModified2, Hero])
 
