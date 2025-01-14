@@ -125,7 +125,7 @@ make orm op={operation} database={database} migration_number={migration_to_rollb
 ## Testy
 Przed uruchomieniem testów aktywuj potrzebne bazy danych, wykonując polecenie:
 ```bash
-docker compose up
+make db_d
 ```
 
 Aby uruchomić wszystkie testy jednostkowe, wykonaj następujące polecenie:
