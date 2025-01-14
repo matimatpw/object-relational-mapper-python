@@ -89,6 +89,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         with self.connection.cursor() as cursor:
             cursor.execute(sql, tuple(values))
+            self.connection.commit()
 
             last_inserted_id = cursor.lastrowid
 
@@ -100,6 +101,8 @@ class MySQLManager(Generic[T], BaseManagerInterface):
 
         if row is None:
             raise Exception("Insert failed, no row was returned.")
+
+        logging.debug(f"{__name__.split('.')[-1]}: Inserted row: {row}")
 
         return model_instance.__class__(**row)
 
