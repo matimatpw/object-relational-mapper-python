@@ -151,6 +151,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
                     obj_value,
                 ),
             )
+            print(sql)
             self.connection.commit()
             return cursor.rowcount > 0
 

@@ -80,6 +80,7 @@ class MigrationManager:
             migration_model: MigrationLogModel = MigrationLogModel(
                 migration_name=last_migration
             )
+            
             self.engine.delete_one(
                 migration_model, obj_field="migration_name", obj_value=last_migration
             )

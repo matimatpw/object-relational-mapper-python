@@ -6,7 +6,6 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     CreateTableOperation,
     DropTableOperation,
 )
-
 from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.constraints import (
     SQLiteConstraintsTranslator,
 )
