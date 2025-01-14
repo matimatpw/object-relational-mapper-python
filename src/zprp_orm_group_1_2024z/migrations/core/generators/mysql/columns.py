@@ -81,7 +81,7 @@ class MySQLColumnTranslator(BaseColumnTranslator):
             alter_column_sql.append(f"{alter_table_sql} ALTER COLUMN `{column_name}` SET DEFAULT {default_value}")
 
         col_constraints = operation.get_related_foreign_keys(field_info, column_name)
-        logging.debug(f"{__name__.split('.'[-1])}: Constraints: {col_constraints}")
+
         for constraint in col_constraints:
             alter_column_sql.append(f"{alter_table_sql} ADD CONSTRAINT `{column_name}_fkey` {constraint}")
 
@@ -110,15 +110,15 @@ def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -
     if field_info.foreign_key is None:
         return ""
 
-    foreign_key_info = field_info.foreign_key
-    referenced_table = foreign_key_info.referenced_table
-    referenced_column = foreign_key_info.column_mapping.get(operation.column_name)
-
-    if referenced_column:
-        foreign_key_sql = f"REFERENCES `{referenced_table}` (`{referenced_column}`)"
+    referenced_table_name, referenced_column_name = (
+    field_info.foreign_key.split(".")
+    )
+    if referenced_column_name:
+        foreign_key_sql = f"REFERENCES `{referenced_table_name}` (`{referenced_column_name}`)"
         if field_info.ondelete:
             foreign_key_sql += f" ON DELETE {field_info.ondelete}"
         return f" {foreign_key_sql}"
+    logging.debug(f"{__name__.split('.')[-1]}: foreign_key_sql: {foreign_key_sql}")
 
     return ""
 

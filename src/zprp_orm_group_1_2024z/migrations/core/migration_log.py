@@ -18,7 +18,7 @@ class MigrationLog:
     @staticmethod
     def record_migration(engine: BaseManagerInterface, name: str):
         """Record a migration as applied."""
-        logging.info(f"{__name__}:Recording migration {name} as applied.")
+        logging.info(f"{__name__.split('.')[-1]}:Recording migration {name} as applied.")
         migration_log = MigrationLogModel(
             migration_name=name, applied_at=datetime.now()
         )

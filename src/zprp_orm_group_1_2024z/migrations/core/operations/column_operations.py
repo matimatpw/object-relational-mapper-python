@@ -70,8 +70,9 @@ class AlterColumnOperation(ColumnOperation):
         """
         constraints = []
 
-        if field_info.foreign_key:
+        if field_info.foreign_key and field_info.foreign_key != "False":
             print(f"FOREIGN KEY: {field_info.foreign_key}")
+            print(f"fk_type: {type(field_info.foreign_key)}")
             referenced_table_name, referenced_column_name = (
                 field_info.foreign_key.split(".")
             )
@@ -83,5 +84,5 @@ class AlterColumnOperation(ColumnOperation):
                 f"ON DELETE {on_delete}"
             )
             constraints.append(constraint_sql)
-        logging.info(f"Constraints: {constraints}")
+        logging.debug(f"{__name__.split('.')[-1]}: Constraints: {constraints}")
         return constraints

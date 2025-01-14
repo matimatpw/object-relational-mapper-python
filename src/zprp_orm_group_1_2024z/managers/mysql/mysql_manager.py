@@ -187,7 +187,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
 
-        logging.info(f"Creating table {model.__tablename__} with SQL: {sql}")
+        # logging.info(f"Creating table {model.__tablename__} with SQL: {sql}")
 
         with self.connection.cursor() as cursor:
             cursor.execute(sql)
@@ -200,7 +200,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'database';"
             )
             tables = cursor.fetchall()
-            logging.info(f"Tables: {tables}")
+            # logging.info(f"Tables: {tables}")
             return [table_name["TABLE_NAME"] for table_name in tables]
 
     def clear_tables(self, models):
@@ -227,13 +227,13 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         """
         sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            print(sql_statement)
+            # print(sql_statement)
             cursor.execute(sql_statement)
 
             if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
                 rows = cursor.fetchall()
 
-                print("Rows fetched:", rows)
+                # print("Rows fetched:", rows)
                 if rows and isinstance(rows[0], dict):
                     result = rows
                 else:
