@@ -134,6 +134,12 @@ Aby uruchomić wszystkie testy jednostkowe, wykonaj następujące polecenie:
 make test
 ```
 
+Aby uruchomić wszystkie testy na kilku wersjach pythona, wykonaj następujące polecenie:
+
+```bash
+tox
+```
+
 
 ## Potencjalne kierunki rozwoju
 - Rozwinięcie biblioteki o bardziej skomplikowane struktury bazy danych np. indeksy, funkcje, kursory
