@@ -14,7 +14,11 @@ class MySqlUtils:
             if not field_info.foreign_key:
                 column_decorators += " AUTO_INCREMENT"
         if field_info.foreign_key:
-            pass
+            referenced_table, referenced_column = field_info.foreign_key.split(".")
+            column_decorators += f" FOREIGN KEY REFERENCES {referenced_table}({referenced_column})"
+
+            if field_info.ondelete:
+                column_decorators += f" ON DELETE {field_info.ondelete}"
         if field_info.unique:
             column_decorators += " UNIQUE"
 
