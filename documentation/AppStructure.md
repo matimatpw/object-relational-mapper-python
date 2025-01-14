@@ -20,6 +20,7 @@ This document outlines the core structure and responsibilities of key classes in
     12. [MigrationGenerator](#migrationgenerator)
     13. [Operation](#operation)
     14. [Translator](#translator)
+3. [Code_Quality](#code_quality)
 
 ## Overview
 
@@ -137,6 +138,18 @@ The `Translator` is responsible for converting the abstract migration operations
 Key responsibilities:
 - Convert migration operations into SQL statements.
 - Provide compatibility across different database systems (e.g., PostgreSQL, MySQL, SQLite).
+
+
+## Code_Quality
+
+### Test Coverage
+
+The codebase demonstrates a strong overall test coverage of **93%**, indicating good attention to code quality and thorough testing practices.
+
+### Inline Documentation
+
+Additionally, we have implemented inline documentation (docstrings) for all classes to enhance code readability and maintainability.
+
 
 ## Conclusion
 
