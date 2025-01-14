@@ -40,6 +40,7 @@ class MigrationManager:
 
         for migration_file in migration_files:
             if migration_file not in applied:
+                print(f"Now Applying migration: {migration_file}")
                 module = importfile(f"{self.migration_folder}/{migration_file}.py")
                 migration: BaseMigration = module.Migration()
                 migration.up(self.engine)

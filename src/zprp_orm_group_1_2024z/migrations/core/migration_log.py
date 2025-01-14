@@ -6,10 +6,10 @@ from zprp_orm_group_1_2024z.migrations.core.models.migration_model import (
     MigrationLogModel,
 )
 from datetime import datetime
-
+import logging
 
 class MigrationLog:
-    
+
     @staticmethod
     def initialize_log_table(engine: BaseManagerInterface):
         """Ensure the migration log table exists."""
@@ -18,6 +18,7 @@ class MigrationLog:
     @staticmethod
     def record_migration(engine: BaseManagerInterface, name: str):
         """Record a migration as applied."""
+        logging.info(f"{__name__}:Recording migration {name} as applied.")
         migration_log = MigrationLogModel(
             migration_name=name, applied_at=datetime.now()
         )

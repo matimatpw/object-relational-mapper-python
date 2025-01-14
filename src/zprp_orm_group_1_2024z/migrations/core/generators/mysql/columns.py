@@ -23,7 +23,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation impo
 )
 
 from typing import Type, get_origin
-
+import logging
 
 class MySQLColumnTranslator(BaseColumnTranslator):
 
@@ -80,7 +80,8 @@ class MySQLColumnTranslator(BaseColumnTranslator):
             default_value = f"'{field_info.default}'" if isinstance(field_info.default, str) else field_info.default
             alter_column_sql.append(f"{alter_table_sql} ALTER COLUMN `{column_name}` SET DEFAULT {default_value}")
 
-        col_constraints = operation.get_related_foreign_keys(field_info)
+        col_constraints = operation.get_related_foreign_keys(field_info, column_name)
+        logging.debug(f"{__name__.split('.'[-1])}: Constraints: {col_constraints}")
         for constraint in col_constraints:
             alter_column_sql.append(f"{alter_table_sql} ADD CONSTRAINT `{column_name}_fkey` {constraint}")
 
@@ -105,6 +106,7 @@ def _translate_column_definition(field_info, col_name: str) -> str:
 
 
 def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -> str:
+    logging.debug(f"{__name__.split('.')[-1]}: FK-info: {field_info.foreign_key}")
     if field_info.foreign_key is None:
         return ""
 
