@@ -12,6 +12,7 @@ from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
 from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import SQLiteGenerator
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
+from typing import TypeVar, Generic, Union
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -182,17 +183,29 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         for model in models:
             cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
-    def exec(self, statement):
+    def exec(self, statement: Union[Select, str]):
         """
+        Executes given SQL statement
         Executes a given SQL statement and returns results if it is a SELECT statement.
         """
-        # sql_statement = statement.statement if isinstance(statement, Select) else statement
+        sql_statement = statement.statement if isinstance(statement, Select) else statement
 
-        # cursor = self.connection.cursor()
-        # rows = cursor.execute(select.statement).fetchall()
-        # result = []
-        # for row in rows:
-        #     row_dict = {**row}
-        #     result.append(row_dict)
-        # return result
-        raise NotImplementedError
+        cursor = self.connection.cursor()
+        try:
+            print(sql_statement)
+
+            cursor.execute(sql_statement)
+
+
+            if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
+                rows = cursor.fetchall()
+                column_names = [desc[0] for desc in cursor.description]
+
+                result = [
+                    {column_names[i]: row[i] for i in range(len(row))}
+                    for row in rows
+                ]
+                return result
+        finally:
+            cursor.close()
+
