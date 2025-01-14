@@ -12,7 +12,7 @@ from zprp_orm_group_1_2024z.models.Field import Field
 
 
 def test_create_table_default(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [Team, Hero])
 
         module = importfile(f"{manager.migration_folder}/001_all.py")
@@ -39,7 +39,7 @@ def test_create_table_default(manager: MigrationManager):
 
 
 def test_create_table_when_already_exists(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("nothing", [Team, Hero])
 
@@ -57,7 +57,7 @@ def test_create_table_when_already_exists(manager: MigrationManager):
 
 
 def test_create_tables_with_multiple_foreign_keys(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [DependentOnDependentHero, Team, Hero, DependentOnHero])
 
         module = importfile(f"{manager.migration_folder}/001_all.py")
@@ -98,7 +98,7 @@ class TeamHeroLink(BaseModel):
 
 
 def test_create_tables_with_linking_table(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [TeamHeroLink, TeamLinked, HeroLinked])
 
         module = importfile(f"{manager.migration_folder}/001_all.py")

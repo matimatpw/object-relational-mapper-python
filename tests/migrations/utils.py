@@ -19,16 +19,21 @@ def assert_database_state_with_migration_files(manager: MigrationManager, latest
     print(2)
     for model_name, model in files_state.models.items():
         for field_name in model.keys():
-            print(f"Model: {model_name}, Field: {field_name}, fk: {model[field_name].foreign_key}")
+            print(f"Model: {model_name}, Field_name: {field_name}, model_name: {model_name}")
             file_data: FieldInfo = files_state.models[model_name][field_name]
             database_data: FieldInfo = database_state.models[model_name][field_name]
 
             assert file_data.annotation == database_data.annotation
+            # print(f"File PRI: {file_data.primary_key}, Database PRI: {database_data.primary_key}")
             assert file_data.primary_key == database_data.primary_key
+            # fk_ = file_data.foreign_key.split(".") if file_data.foreign_key else None
+            # print(fk_)
+            print(f"File FK: {file_data.foreign_key}, Database FK: {database_data.foreign_key}")
             assert file_data.foreign_key == database_data.foreign_key
             assert file_data.ondelete == database_data.ondelete
             assert file_data.nullable == database_data.nullable
-            print(f"File unique: {file_data.unique}, Database unique: {database_data.unique}")
+
+            # print(f"File unique: {file_data.unique}, Database PRI: {database_data.unique}")
             assert file_data.unique == database_data.unique
 
 
@@ -78,10 +83,12 @@ def translate_postgres_schema_to_field_info(column_data) -> FieldInfo:
 
 def translate_mysql_schema_to_field_info(column_data) -> FieldInfo:
     annotation = MySqlUtils.get_python_type(column_data["data_type"])
-    primary_key: bool = True if column_data["is_primary_key"] is not None else False
+    primary_key: bool = True if column_data["is_primary_key"] == "PRI" else False
     foreign_key: str = column_data["foreign_key"]
     ondelete: str = column_data["on_delete"] if column_data["on_delete"] != "RESTRICT" else None
     nullable: bool = True if column_data["is_nullable"] == "YES" else False
+    if column_data['is_primary_key'] in ['UNI']:
+            column_data['is_unique'] = 1
     unique: bool = bool(column_data["is_unique"])
     return FieldInfo(annotation=annotation, primary_key=primary_key, foreign_key=foreign_key,
                      ondelete=ondelete, nullable=nullable, unique=unique)
@@ -137,7 +144,7 @@ WHERE
 
 MYSQL_FETCH_SCHEMA_QUERY: str = """
 SELECT
-    c.TABLE_NAME AS table_name,  -- Use 'c' alias for TABLE_NAME
+    c.TABLE_NAME AS table_name,
     c.COLUMN_NAME AS column_name,
     c.IS_NULLABLE AS is_nullable,
     c.DATA_TYPE AS data_type,

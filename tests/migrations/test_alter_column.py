@@ -28,7 +28,7 @@ class CountryModified(BaseModel):
 
 
 def test_alter_column_default(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("alter_column", [TeamModified, Hero])
 
@@ -54,7 +54,7 @@ def test_alter_column_default(manager: MigrationManager):
 
 
 def test_alter_column_foreign_key(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [Team, Hero, Country])
         manager.generate_migration("alter_column", [CountryModified, Team, Hero])
 
