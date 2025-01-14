@@ -28,7 +28,6 @@ class SQLiteConstraintsTranslator(BaseConstraintsTranslator):
         #     f" {constraint.referenced_table} ({', '.join(constraint.column_mapping.values())})"
         # )
 
-        __import__("ipdb").set_trace()
         referenced_table, referenced_column = foreign_key_info.foreign_key.split(".")
 
         foreign_key_sql = f"FOREIGN KEY ({foreign_key_info.field_name}) REFERENCES {referenced_table} ({referenced_column})"
