@@ -7,5 +7,5 @@ class MigrationLogModel(BaseModel):
     __tablename__ = "migration_log"
 
     id: int = Field(primary_key=True)
-    migration_name: str = Field(unique=True, nullable=False)
-    applied_at: datetime = Field(nullable=False)
+    migration_name: str = Field()
+    applied_at: datetime = Field()

@@ -82,6 +82,7 @@ class PostgreSQLManager(Generic[T], BaseManagerInterface):
 
         with self.connection.cursor() as cursor:
             cursor.execute(sql, tuple(values))
+            self.connection.commit()
             row = cursor.fetchone()
 
         return model.__class__(*row)
