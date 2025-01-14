@@ -1,3 +1,4 @@
+from typing import cast
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseConstraintsTranslator,
@@ -21,13 +22,6 @@ class SQLiteConstraintsTranslator(BaseConstraintsTranslator):
 
     @staticmethod
     def translate_foreign_key_constraint(foreign_key_info: FieldInfo) -> str:
-        # it should be ensured that this constraint is of type ForeignKeyConstraint
-        # constraint = cast(ForeignKeyConstraint, constraint)
-        # return (
-        #     f"FOREIGN KEY ({', '.join(constraint.column_mapping.keys())}) REFERENCES"
-        #     f" {constraint.referenced_table} ({', '.join(constraint.column_mapping.values())})"
-        # )
-
         referenced_table, referenced_column = foreign_key_info.foreign_key.split(".")
 
         foreign_key_sql = f"FOREIGN KEY ({foreign_key_info.field_name}) REFERENCES {referenced_table} ({referenced_column})"
@@ -39,6 +33,5 @@ class SQLiteConstraintsTranslator(BaseConstraintsTranslator):
 
     @staticmethod
     def translate_check_constraint(constraint: Constraint) -> str:
-        # it should be ensured that this constraint is of type CheckConstraint
         constraint = cast(CheckConstraint, constraint)
         return f"CHECK ({constraint.condition})"

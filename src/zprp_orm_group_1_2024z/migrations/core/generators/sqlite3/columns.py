@@ -1,4 +1,3 @@
-from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseColumnTranslator,
 )
@@ -34,21 +33,7 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
         column_sql = _translate_column_definition(field_info, operation.column_name)
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
         raw_sql += _translate_reference(field_info)
-        # raw_sql += _translate_check(field_info)
         return f"{raw_sql};"
-
-    # @staticmethod
-    # def translate_add_column_operation(operation: AddColumnOperation) -> str:
-    #     field_info = operation.field_info
-    #     column_name = operation.field_info.field_name
-    #     column_sql = _translate_column_definition(
-    #         operation.column,
-    #         operation.column.column_constraints,
-    #     )
-    #     raw_sql = f"ALTER TABLE {operation.table.__name__} ADD COLUMN {column_sql}"
-    #     raw_sql += _translate_reference(operation)
-    #     raw_sql += _translate_check(operation)
-    #     return f"{raw_sql};"
 
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:

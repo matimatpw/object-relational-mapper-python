@@ -10,7 +10,6 @@ from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
 from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.constraints import (
     SQLiteConstraintsTranslator,
 )
-from typing import Type, get_origin
 
 
 class SQLiteTableTranslator(BaseTableTranslator):
@@ -66,16 +65,3 @@ class SQLiteTableTranslator(BaseTableTranslator):
     @staticmethod
     def translate_drop_table_operation(operation: DropTableOperation) -> str:
         return f"DROP TABLE {operation.table_name};"
-
-
-def get_sqlite_sql_type(python_type: Type) -> str:
-    mapping = {
-        int: "INTEGER",
-        str: "TEXT",
-        float: "REAL",
-        bool: "INTEGER",
-        dict: "TEXT",
-    }
-    if get_origin(python_type):
-        return mapping.get(python_type.__args__[0], "TEXT")
-    return mapping.get(python_type, "TEXT")
