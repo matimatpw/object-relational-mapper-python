@@ -31,7 +31,7 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
         field_info = operation.field_info
-        column_sql = _translate_column_definition(field_info)
+        column_sql = _translate_column_definition(field_info, operation.column_name)
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
         raw_sql += _translate_reference(field_info)
         # raw_sql += _translate_check(field_info)
@@ -119,7 +119,22 @@ def _translate_column_definition(field_info, col_name: str) -> str:
     if field_info.default is not None:
         raw_sql += f" DEFAULT {field_info.default}"
 
-    return raw_sql, sql_type
+    return raw_sql
+
+
+def _translate_reference(field_info: FieldInfo) -> str:
+    if field_info.foreign_key is None:
+        return ""
+
+    referenced_table, referenced_column = field_info.foreign_key.split(".")
+
+    if referenced_column:
+        foreign_key_sql = f"REFERENCES {referenced_table} ({referenced_column})"
+        if field_info.ondelete:
+            foreign_key_sql += f" ON DELETE {field_info.ondelete}"
+        return f" {foreign_key_sql}"
+
+    return ""
 
 
 def get_sqlite_sql_type(python_type: Type) -> str:

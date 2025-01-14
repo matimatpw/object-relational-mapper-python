@@ -187,28 +187,56 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         for model in models:
             cursor.execute(f"DROP TABLE IF EXISTS {model.__tablename__};")
 
+    # def exec(self, statement: Union[Select, str]):
+    #     """
+    #     Executes given SQL statement
+    #     Executes a given SQL statement and returns results if it is a SELECT statement.
+    #     """
+    #     sql_statement = (
+    #         statement.statement if isinstance(statement, Select) else statement
+    #     )
+    #
+    #     cursor = self.connection.cursor()
+    #     try:
+    #         print(sql_statement)
+    #         cursor.execute(sql_statement)
+    #
+    #         if isinstance(
+    #             statement, Select
+    #         ) or sql_statement.strip().upper().startswith("SELECT"):
+    #             rows = cursor.fetchall()
+    #             column_names = [desc[0] for desc in cursor.description]
+    #
+    #             result = [
+    #                 {column_names[i]: row[i] for i in range(len(row))} for row in rows
+    #             ]
+    #             return result
+    #     finally:
+    #         cursor.close()
+
     def exec(self, statement: Union[Select, str]):
         """
         Executes given SQL statement
-        Executes a given SQL statement and returns results if it is a SELECT statement.
         """
         sql_statement = (
             statement.statement if isinstance(statement, Select) else statement
         )
-
         cursor = self.connection.cursor()
-        try:
-            cursor.execute(sql_statement)
 
-            if isinstance(
-                statement, Select
-            ) or sql_statement.strip().upper().startswith("SELECT"):
-                rows = cursor.fetchall()
-                column_names = [desc[0] for desc in cursor.description]
+        # For SELECT/PRAGMA queries, fetch the results
+        cursor.execute(sql_statement)
+        if sql_statement.strip().startswith(
+            "SELECT"
+        ) or sql_statement.strip().startswith("PRAGMA"):
+            rows = cursor.fetchall()
 
-                result = [
-                    {column_names[i]: row[i] for i in range(len(row))} for row in rows
-                ]
-                return result
-        finally:
-            cursor.close()
+            column_names = [desc[0] for desc in cursor.description]
+            result = []
+            for row in rows:
+                row_dict = {column_names[i]: row[i] for i in range(len(row))}
+                result.append(row_dict)
+            return result
+        else:
+            # If it's not SELECT, return the result of execute
+            self.connection.commit()
+            return None

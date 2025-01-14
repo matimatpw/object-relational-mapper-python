@@ -70,11 +70,11 @@ class Hero(BaseModel):
 
 
 def main():
-    # postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
+    postgresql_engine = create_engine("POSTGRESQL", POSTGRESQL_DB_SETTINGS)
     # mysql_engine = create_engine("MYSQL", MY_SQL_DB_SETTINGS)
-    sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
+    # sqlite_engine = create_engine("SQLITE", SQLITE_DB_SETTINGS)
 
-    manager = MigrationManager(sqlite_engine, "migrations")
+    manager = MigrationManager(postgresql_engine, "migrations")
     # manager.generate_migration(f"all_{datetime.now()}", BaseModel.subclasses)
     manager.generate_migration(f"{datetime.now()}", [Hero, Team2])
 

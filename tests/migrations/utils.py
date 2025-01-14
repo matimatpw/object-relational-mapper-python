@@ -2,20 +2,30 @@ from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.managers.postgres.postgresql_utils import PostgresqlUtils
 from zprp_orm_group_1_2024z.managers.mysql.mysql_utils import MySqlUtils
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
 from zprp_orm_group_1_2024z.migrations.core.manager import MigrationManager
 from zprp_orm_group_1_2024z.migrations.core.models.project_state import ProjectState
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 
-def assert_database_state_with_migration_files(manager: MigrationManager, latest_migration_file_number: int = None):
+def assert_database_state_with_migration_files(
+    manager: MigrationManager, latest_migration_file_number: int = None
+):
     all_migration_files: list[str] = manager._load_migration_files()
-    migrations_files_to_use: list[str] = all_migration_files[:latest_migration_file_number] if latest_migration_file_number else all_migration_files
+    migrations_files_to_use: list[str] = (
+        all_migration_files[:latest_migration_file_number]
+        if latest_migration_file_number
+        else all_migration_files
+    )
     if latest_migration_file_number == 0:
         migrations_files_to_use = []
 
-    files_state: ProjectState = manager.migration_introspector.get_project_state_schema(migrations_files_to_use)
+    files_state: ProjectState = manager.migration_introspector.get_project_state_schema(
+        migrations_files_to_use
+    )
     database_state: ProjectState = get_database_schema(manager.engine)
 
+    # print("database_state: ", database_state.models)
     for model_name, model in files_state.models.items():
         for field_name in model.keys():
             file_data: FieldInfo = files_state.models[model_name][field_name]
@@ -42,6 +52,7 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
 
     if database_engine.manager_type == ManagerType.MYSQL:
         database_schema = database_engine.exec(MYSQL_FETCH_SCHEMA_QUERY)
+
         for column in database_schema:
             column_info: FieldInfo = translate_mysql_schema_to_field_info(column)
             if column["table_name"] not in all_models:
@@ -50,32 +61,140 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
                 all_models[column["table_name"]][column["column_name"]] = column_info
 
     elif database_engine.manager_type == ManagerType.SQLITE:
-        pass
+        # Fetch the SQLite schema using the helper function
+        sqlite_schema = get_sqlite_schema(database_engine)
+        for column in sqlite_schema:
+            column_info: FieldInfo = translate_mysql_schema_to_field_info(column)
+            if column["table_name"] not in all_models:
+                all_models[column["table_name"]] = {column["column_name"]: column_info}
+            else:
+                all_models[column["table_name"]][column["column_name"]] = column_info
+
     return state
+
+
+def get_sqlite_schema(database_engine: BaseManagerInterface) -> list:
+    """
+    Fetch the schema for SQLite and return a flat list where each dictionary represents a column's metadata.
+    The list contains all tables and their columns.
+    """
+    schema = []
+
+    # Get the list of tables from sqlite_master, excluding sqlite_sequence
+    tables = database_engine.exec(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name != 'sqlite_sequence'"
+    )
+
+    for table in tables:
+        table_name = table["name"]
+
+        # Get the columns for the table using pragma_table_info
+        columns = database_engine.exec(f"PRAGMA table_info({table_name});")
+
+        # Get unique constraints from sqlite_master (indexes with UNIQUE)
+        indexes = database_engine.exec(
+            f"SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='{table_name}'"
+        )
+
+        # Create a set of columns that are part of a unique index
+        unique_columns = set()
+        for index in indexes:
+            if index.get("sql") and "UNIQUE" in index["sql"]:
+                # Parse the index definition to find columns involved in the UNIQUE constraint
+                start_idx = index["sql"].find("(") + 1
+                end_idx = index["sql"].find(")")
+                unique_columns.update(
+                    [col.strip() for col in index["sql"][start_idx:end_idx].split(",")]
+                )
+
+        # Process each column in the table
+        for column in columns:
+            column_name = column["name"]
+            column_info = {
+                "table_name": table_name,
+                "column_name": column_name,
+                "is_nullable": (
+                    "YES" if column["notnull"] == 1 else "NO"
+                ),  # Check for NULL/NOT NULL
+                "data_type": column["type"],  # The column data type (e.g., varchar)
+                "is_primary_key": (
+                    "PRI" if column["pk"] == 1 else "UNI" if column["pk"] == 0 else ""
+                ),
+                "foreign_key": None,  # This can be set later if required
+                "on_delete": None,  # This should be fetched if available
+                "is_unique": (
+                    1 if column_name in unique_columns else 0
+                ),  # Check if part of unique index
+            }
+
+            # Add the column's info directly to the schema list
+            schema.append(column_info)
+
+    return schema
 
 
 def translate_postgres_schema_to_field_info(column_data) -> FieldInfo:
     annotation = PostgresqlUtils.get_python_type(column_data["data_type"])
     primary_key: bool = True if column_data["is_primary_key"] is not None else False
     foreign_key: str = column_data["foreign_key"]
-    ondelete: str = column_data["on_delete"] if column_data["on_delete"] != "NO ACTION" else None
+    ondelete: str = (
+        column_data["on_delete"] if column_data["on_delete"] != "NO ACTION" else None
+    )
     nullable: bool = True if column_data["is_nullable"] == "YES" else False
     unique: bool = column_data["is_unique"]
-    return FieldInfo(annotation=annotation, primary_key=primary_key, foreign_key=foreign_key,
-                     ondelete=ondelete, nullable=nullable, unique=unique)
+    return FieldInfo(
+        annotation=annotation,
+        primary_key=primary_key,
+        foreign_key=foreign_key,
+        ondelete=ondelete,
+        nullable=nullable,
+        unique=unique,
+    )
 
 
 def translate_mysql_schema_to_field_info(column_data) -> FieldInfo:
     annotation = MySqlUtils.get_python_type(column_data["data_type"])
     primary_key: bool = True if column_data["is_primary_key"] in ["PRI"] else False
     foreign_key: str = column_data["foreign_key"]
-    ondelete: str = column_data["on_delete"] if column_data["on_delete"] != "RESTRICT" else None
+    ondelete: str = (
+        column_data["on_delete"] if column_data["on_delete"] != "RESTRICT" else None
+    )
     nullable: bool = True if column_data["is_nullable"] == "YES" else False
-    if column_data['is_primary_key'] in ['UNI']:
-            column_data['is_unique'] = 1
+    if column_data["is_primary_key"] in ["UNI"]:
+        column_data["is_unique"] = 1
+
     unique: bool = bool(column_data["is_unique"])
-    return FieldInfo(annotation=annotation, primary_key=primary_key, foreign_key=foreign_key,
-                     ondelete=ondelete, nullable=nullable, unique=unique)
+    return FieldInfo(
+        annotation=annotation,
+        primary_key=primary_key,
+        foreign_key=foreign_key,
+        ondelete=ondelete,
+        nullable=nullable,
+        unique=unique,
+    )
+
+
+def translate_sqlite_schema_to_field_info(column_data) -> FieldInfo:
+    print("=========cl=========:", column_data)
+    annotation = SqliteUtils.get_python_type(column_data["data_type"])
+    primary_key: bool = True if column_data["is_primary_key"] in ["PRI"] else False
+    foreign_key: str = column_data["foreign_key"]
+    ondelete: str = (
+        column_data["on_delete"] if column_data["on_delete"] != "RESTRICT" else None
+    )
+    nullable: bool = True if column_data["is_nullable"] == "YES" else False
+
+    # Adjust this part for handling UNIQUE constraints in SQLite
+    unique: bool = bool(column_data["is_unique"])
+
+    return FieldInfo(
+        annotation=annotation,
+        primary_key=primary_key,
+        foreign_key=foreign_key,
+        ondelete=ondelete,
+        nullable=nullable,
+        unique=unique,
+    )
 
 
 POSTGRES_FETCH_SCHEMA_QUERY: str = """
@@ -165,4 +284,37 @@ LEFT JOIN
     AND ku.COLUMN_NAME = c.COLUMN_NAME
 WHERE
     c.TABLE_SCHEMA = DATABASE();
+"""
+
+SQLITE_FETCH_SCHEMA_QUERY: str = """
+SELECT 
+    m.name AS table_name,
+    p.name AS column_name,
+    CASE WHEN p."notnull" = 1 THEN 'NO' ELSE 'YES' END AS is_nullable,
+    p.type AS data_type,
+    CASE WHEN p.pk > 0 THEN 'YES' ELSE 'NO' END AS is_primary_key,
+    fk."table" AS foreign_table,
+    fk."from" AS foreign_column,
+    fk."to" AS referenced_column,
+    fk."on_delete",
+    EXISTS (
+        SELECT 1
+        FROM sqlite_master ui
+        WHERE ui.type = 'index'
+          AND ui.tbl_name = m.name
+          AND ui.sql LIKE '%' || p.name || '%'
+          AND ui.sql LIKE '%UNIQUE%'
+    ) AS is_unique
+FROM 
+    sqlite_master m
+JOIN 
+    pragma_table_info(m.name) p 
+    ON m.name = p.name
+LEFT JOIN 
+    pragma_foreign_key_list(m.name) fk 
+    ON fk."from" = p.name
+WHERE 
+    m.type = 'table'
+ORDER BY 
+    m.name, p.cid;
 """
