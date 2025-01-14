@@ -98,7 +98,7 @@ class TeamHeroLink(BaseModel):
 
 
 def test_create_tables_with_linking_table(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.MYSQL:
+    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
         manager.generate_migration("all", [TeamHeroLink, TeamLinked, HeroLinked])
 
         module = importfile(f"{manager.migration_folder}/001_all.py")

@@ -31,7 +31,7 @@ class TeamModified2(BaseModel):
 
 def test_add_column_default(manager: MigrationManager):
     print(f"Manager type: {manager.engine.manager_type}")
-    if manager.engine.manager_type == ManagerType.MYSQL:
+    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
         print(f"Manager type: {manager.engine.manager_type}")
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("add_column", [TeamModified, Hero])
@@ -60,7 +60,7 @@ def test_add_column_default(manager: MigrationManager):
 
 
 def test_add_column_with_foreign_key(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.POSTGRESQL:
+    if manager.engine.manager_type == ManagerType.POSTGRESQL or manager.engine.manager_type == ManagerType.MYSQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("add_column", [TeamModified2, Hero])
 

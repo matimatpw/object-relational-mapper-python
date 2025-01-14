@@ -13,12 +13,8 @@ class MySqlUtils:
             column_decorators += " PRIMARY KEY"
             if not field_info.foreign_key:
                 column_decorators += " AUTO_INCREMENT"
-        if field_info.foreign_key and field_info.foreign_key != "False":
-            referenced_table, referenced_column = field_info.foreign_key.split(".")
-            column_decorators += f" FOREIGN KEY REFERENCES {referenced_table}({referenced_column})"
-
-            if field_info.ondelete:
-                column_decorators += f" ON DELETE {field_info.ondelete}"
+        if field_info.foreign_key:
+            pass
         if field_info.unique:
             column_decorators += " UNIQUE"
 

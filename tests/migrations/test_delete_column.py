@@ -19,7 +19,7 @@ class TeamModified(BaseModel):
 
 
 def test_delete_column_default(manager: MigrationManager):
-    if manager.engine.manager_type == ManagerType.MYSQL:
+    if manager.engine.manager_type == ManagerType.MYSQL or manager.engine.manager_type == ManagerType.POSTGRESQL:
         manager.generate_migration("all", [Team, Hero])
         manager.generate_migration("delete_column", [TeamModified, Hero])
 
