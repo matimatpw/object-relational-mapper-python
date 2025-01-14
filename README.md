@@ -30,6 +30,7 @@ ZPRP obsługuje pełny cykl życia migracji:
 - **pytest**: Framework do testowania jednostkowego
 - **docker**: Konteneryzator służący do utworzenia bazy danych
 PostgreSQL i MySQL
+- **tox**: Testowanie projektu dla różnych wersji języka Python
 
 ## Instalacja
 
@@ -133,12 +134,11 @@ Aby uruchomić wszystkie testy jednostkowe, wykonaj następujące polecenie:
 make test
 ```
 
-## Formatowanie kodu
-Do formatowania kodu w projekcie używany jest **black**. Aby zastosować formatter, uruchom:
 
-```bash
-make format
-```
+## Potencjalne kierunki rozwoju
+- Rozwinięcie biblioteki o bardziej skomplikowane struktury bazy danych np. indeksy, funkcje, kursory
+- Dodanie większej ilości parametrów do klasy Field i ich obsługa np. onupdate
+- Dodanie obsługi kolejnych relacyjnych baz danych np. Oracle Database
 
 
 ---
