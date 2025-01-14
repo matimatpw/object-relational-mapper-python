@@ -38,7 +38,10 @@ class FieldInfo(PydanticFieldInfo):
             annotation = non_none_types[0]
 
         if ondelete is not None:
+            print("ondelete: ", ondelete)
+            print("field_name: ", field_name)
             if foreign_key is None:
+                print("foreign_key: ", foreign_key)
                 raise RuntimeError("ondelete can only be used with foreign_key")
 
         super().__init__(default=default, annotation=annotation, **kwargs)

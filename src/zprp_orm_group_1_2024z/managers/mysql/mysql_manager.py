@@ -170,7 +170,7 @@ class MySQLManager(Generic[T], BaseManagerInterface):
                 continue
             field_type = field_info.annotation
             sql_type = self.utils.__class__.get_sql_type(field_type)
-            if field_info.foreign_key:
+            if field_info.foreign_key and field_info.foreign_key != "False":
                 table_name, column_name = field_info.foreign_key.split(".")
                 foreign_keys.append(
                     f"FOREIGN KEY ({field}) REFERENCES {table_name}({column_name})"

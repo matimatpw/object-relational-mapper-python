@@ -13,7 +13,7 @@ class MySqlUtils:
             column_decorators += " PRIMARY KEY"
             if not field_info.foreign_key:
                 column_decorators += " AUTO_INCREMENT"
-        if field_info.foreign_key:
+        if field_info.foreign_key and field_info.foreign_key != "False":
             referenced_table, referenced_column = field_info.foreign_key.split(".")
             column_decorators += f" FOREIGN KEY REFERENCES {referenced_table}({referenced_column})"
 
