@@ -25,7 +25,6 @@ def assert_database_state_with_migration_files(
     )
     database_state: ProjectState = get_database_schema(manager.engine)
 
-    # print("database_state: ", database_state.models)
     for model_name, model in files_state.models.items():
         for field_name in model.keys():
             file_data: FieldInfo = files_state.models[model_name][field_name]
@@ -61,7 +60,6 @@ def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
                 all_models[column["table_name"]][column["column_name"]] = column_info
 
     elif database_engine.manager_type == ManagerType.SQLITE:
-        # Fetch the SQLite schema using the helper function
         sqlite_schema = get_sqlite_schema(database_engine)
         for column in sqlite_schema:
             column_info: FieldInfo = translate_mysql_schema_to_field_info(column)
@@ -96,18 +94,15 @@ def get_sqlite_schema(database_engine: BaseManagerInterface) -> list:
             f"SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='{table_name}'"
         )
 
-        # Create a set of columns that are part of a unique index
         unique_columns = set()
         for index in indexes:
             if index.get("sql") and "UNIQUE" in index["sql"]:
-                # Parse the index definition to find columns involved in the UNIQUE constraint
                 start_idx = index["sql"].find("(") + 1
                 end_idx = index["sql"].find(")")
                 unique_columns.update(
                     [col.strip() for col in index["sql"][start_idx:end_idx].split(",")]
                 )
 
-        # Process each column in the table
         for column in columns:
             column_name = column["name"]
             column_info = {
@@ -115,19 +110,18 @@ def get_sqlite_schema(database_engine: BaseManagerInterface) -> list:
                 "column_name": column_name,
                 "is_nullable": (
                     "YES" if column["notnull"] == 1 else "NO"
-                ),  # Check for NULL/NOT NULL
-                "data_type": column["type"],  # The column data type (e.g., varchar)
+                ),
+                "data_type": column["type"],
                 "is_primary_key": (
                     "PRI" if column["pk"] == 1 else "UNI" if column["pk"] == 0 else ""
                 ),
-                "foreign_key": None,  # This can be set later if required
-                "on_delete": None,  # This should be fetched if available
+                "foreign_key": None,
+                "on_delete": None,
                 "is_unique": (
                     1 if column_name in unique_columns else 0
-                ),  # Check if part of unique index
+                ),
             }
 
-            # Add the column's info directly to the schema list
             schema.append(column_info)
 
     return schema
@@ -184,7 +178,6 @@ def translate_sqlite_schema_to_field_info(column_data) -> FieldInfo:
     )
     nullable: bool = True if column_data["is_nullable"] == "YES" else False
 
-    # Adjust this part for handling UNIQUE constraints in SQLite
     unique: bool = bool(column_data["is_unique"])
 
     return FieldInfo(
@@ -287,7 +280,7 @@ WHERE
 """
 
 SQLITE_FETCH_SCHEMA_QUERY: str = """
-SELECT 
+SELECT
     m.name AS table_name,
     p.name AS column_name,
     CASE WHEN p."notnull" = 1 THEN 'NO' ELSE 'YES' END AS is_nullable,
@@ -305,16 +298,16 @@ SELECT
           AND ui.sql LIKE '%' || p.name || '%'
           AND ui.sql LIKE '%UNIQUE%'
     ) AS is_unique
-FROM 
+FROM
     sqlite_master m
-JOIN 
-    pragma_table_info(m.name) p 
+JOIN
+    pragma_table_info(m.name) p
     ON m.name = p.name
-LEFT JOIN 
-    pragma_foreign_key_list(m.name) fk 
+LEFT JOIN
+    pragma_foreign_key_list(m.name) fk
     ON fk."from" = p.name
-WHERE 
+WHERE
     m.type = 'table'
-ORDER BY 
+ORDER BY
     m.name, p.cid;
 """
