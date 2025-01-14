@@ -1,3 +1,4 @@
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
     BaseColumnTranslator,
 )
@@ -6,8 +7,9 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
     AddColumnOperation,
     DeleteColumnOperation,
     OperationType,
-    AlterColumnOperation
+    AlterColumnOperation,
 )
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 from typing import Type, get_origin
 
@@ -23,17 +25,30 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
         ),
         OperationType.ALTER: lambda operation: SQLiteColumnTranslator.translate_alter_column_operation(
             operation
-        )
+        ),
     }
 
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
-        column_sql, _ = _translate_column_definition(
-            operation.field_info,
-            operation.column_name
-        )
+        field_info = operation.field_info
+        column_sql = _translate_column_definition(field_info)
         raw_sql = f"ALTER TABLE {operation.table_name} ADD COLUMN {column_sql}"
+        raw_sql += _translate_reference(field_info)
+        # raw_sql += _translate_check(field_info)
         return f"{raw_sql};"
+
+    # @staticmethod
+    # def translate_add_column_operation(operation: AddColumnOperation) -> str:
+    #     field_info = operation.field_info
+    #     column_name = operation.field_info.field_name
+    #     column_sql = _translate_column_definition(
+    #         operation.column,
+    #         operation.column.column_constraints,
+    #     )
+    #     raw_sql = f"ALTER TABLE {operation.table.__name__} ADD COLUMN {column_sql}"
+    #     raw_sql += _translate_reference(operation)
+    #     raw_sql += _translate_check(operation)
+    #     return f"{raw_sql};"
 
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
@@ -46,11 +61,13 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
         column_name = operation.column_name
         new_table_name = f"{table_name}_new"
 
-        current_columns = get_all_columns(':memory:', table_name)
-        columns_to_keep = [col for col in current_columns if col['name'] != column_name]
+        current_columns = get_all_columns(":memory:", table_name)
+        columns_to_keep = [col for col in current_columns if col["name"] != column_name]
 
-        columns_definitions = ", ".join([f"{col['name']} {col['type']}" for col in columns_to_keep])
-        columns_names = ", ".join([col['name'] for col in columns_to_keep])
+        columns_definitions = ", ".join(
+            [f"{col['name']} {col['type']}" for col in columns_to_keep]
+        )
+        columns_names = ", ".join([col["name"] for col in columns_to_keep])
 
         create_new_table_sql = f"CREATE TABLE {new_table_name} ({columns_definitions});"
         copy_data_sql = f"INSERT INTO {new_table_name} ({columns_names}) VALUES (SELECT {columns_names} FROM {table_name});"
@@ -69,9 +86,11 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
         new_table_name = f"{table_name}_new"
 
         new_columns_definitions = operation.new_columns_definitions
-        new_columns_names = [col['name'] for col in new_columns_definitions]
+        new_columns_names = [col["name"] for col in new_columns_definitions]
 
-        columns_definitions = ", ".join([f"{col['name']} {col['type']}" for col in new_columns_definitions])
+        columns_definitions = ", ".join(
+            [f"{col['name']} {col['type']}" for col in new_columns_definitions]
+        )
         columns_names = ", ".join(new_columns_names)
 
         create_new_table_sql = f"CREATE TABLE {new_table_name} ({columns_definitions});"
@@ -83,8 +102,9 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
             create_new_table_sql,
             copy_data_sql,
             drop_old_table_sql,
-            rename_table_sql
+            rename_table_sql,
         ]
+
 
 def _translate_column_definition(field_info, col_name: str) -> str:
     sql_type = get_sqlite_sql_type(field_info.annotation)
@@ -101,6 +121,7 @@ def _translate_column_definition(field_info, col_name: str) -> str:
 
     return raw_sql, sql_type
 
+
 def get_sqlite_sql_type(python_type: Type) -> str:
     mapping = {
         int: "INTEGER",
@@ -116,15 +137,29 @@ def get_sqlite_sql_type(python_type: Type) -> str:
 
 def get_all_columns(db_path, table_name):
     """
-    Inspects the schema of the specified table and retrieves all columns.
+        Inspects the schema of the specified table and retrieves all columns.
+            return (
+                f"ALTER TABLE {operation.table_name} DROP COLUMN {operation.column_name};"
+            )
 
-    Args:
-        db_path (str): Path to the SQLite database file.
-        table_name (str): Name of the table to inspect.
 
-    Returns:
-        list[dict]: A list of dictionaries containing column information.
-                    Each dictionary includes 'name', 'type', 'notnull', 'default_value', and 'primary_key'.
+    def _translate_column_definition(field_info: FieldInfo) -> str:
+        sql_type = SqliteUtils.get_sql_type(field_info.annotation)
+        raw_sql = f"{field_info.field_name} {sql_type}"
+
+        if not field_info.nullable:
+            raw_sql += " NOT NULL"
+
+        if field_info.unique:
+            raw_sql += " UNIQUE"
+
+        if field_info.default is not None:
+            raw_sql += f" DEFAULT {field_info.default}"
+
+        return raw_sql
+        Returns:
+            list[dict]: A list of dictionaries containing column information.
+                        Each dictionary includes 'name', 'type', 'notnull', 'default_value', and 'primary_key'.
     """
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
@@ -132,14 +167,13 @@ def get_all_columns(db_path, table_name):
     try:
         cursor.execute(f"PRAGMA table_info({table_name});")
         columns_info = cursor.fetchall()
-
         columns = [
             {
-                'name': col[1],
-                'type': col[2],
-                'notnull': col[3],
-                'default_value': col[4],
-                'primary_key': col[5]
+                "name": col[1],
+                "type": col[2],
+                "notnull": col[3],
+                "default_value": col[4],
+                "primary_key": col[5],
             }
             for col in columns_info
         ]

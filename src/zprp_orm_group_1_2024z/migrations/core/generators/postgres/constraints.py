@@ -24,6 +24,8 @@ class PostgresConstraintsTranslator(BaseConstraintsTranslator):
         Takes the foreign key information (in the form of a string such as "referenced_table.referenced_column")
         and returns the appropriate SQL string.
         """
+
+        __import__("ipdb").set_trace()
         referenced_table, referenced_column = foreign_key_info.foreign_key.split(".")
 
         foreign_key_sql = f"FOREIGN KEY ({foreign_key_info.field_name}) REFERENCES {referenced_table} ({referenced_column})"

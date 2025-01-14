@@ -1,8 +1,11 @@
 import sqlite3
-from typing import Generic, Optional, TypeVar
+from typing import Generic, Optional, TypeVar, Union
 from zprp_orm_group_1_2024z.crud.select import Select
 from zprp_orm_group_1_2024z.managers.i_base_manager import BaseManagerInterface
 from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
+from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import (
+    SQLiteGenerator,
+)
 from zprp_orm_group_1_2024z.models.BaseModel import BaseModel
 from zprp_orm_group_1_2024z.managers.utils import (
     get_column_decorators,
@@ -10,7 +13,9 @@ from zprp_orm_group_1_2024z.managers.utils import (
 )
 from zprp_orm_group_1_2024z.managers.manager_type import ManagerType
 from zprp_orm_group_1_2024z.models.Field import FieldInfo, RelationshipInfo
-from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import SQLiteGenerator
+from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.generator import (
+    SQLiteGenerator,
+)
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from typing import TypeVar, Generic, Union
 
@@ -187,22 +192,23 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
         Executes given SQL statement
         Executes a given SQL statement and returns results if it is a SELECT statement.
         """
-        sql_statement = statement.statement if isinstance(statement, Select) else statement
+        sql_statement = (
+            statement.statement if isinstance(statement, Select) else statement
+        )
 
         cursor = self.connection.cursor()
         try:
             cursor.execute(sql_statement)
 
-
-            if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
+            if isinstance(
+                statement, Select
+            ) or sql_statement.strip().upper().startswith("SELECT"):
                 rows = cursor.fetchall()
                 column_names = [desc[0] for desc in cursor.description]
 
                 result = [
-                    {column_names[i]: row[i] for i in range(len(row))}
-                    for row in rows
+                    {column_names[i]: row[i] for i in range(len(row))} for row in rows
                 ]
                 return result
         finally:
             cursor.close()
-

@@ -1,17 +1,27 @@
-from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseTableTranslator
+from zprp_orm_group_1_2024z.managers.sqlite.sqlite_utils import SqliteUtils
+from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
+    BaseTableTranslator,
+)
 from zprp_orm_group_1_2024z.migrations.core.operations.table_operations import (
     CreateTableOperation,
     DropTableOperation,
 )
 
-from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.constraints import SQLiteConstraintsTranslator
+from zprp_orm_group_1_2024z.migrations.core.generators.sqlite3.constraints import (
+    SQLiteConstraintsTranslator,
+)
 from typing import Type, get_origin
+
 
 class SQLiteTableTranslator(BaseTableTranslator):
 
     translation_map = {
-        CreateTableOperation: lambda operation: SQLiteTableTranslator.translate_create_table_operation(operation),
-        DropTableOperation: lambda operation: SQLiteTableTranslator.translate_drop_table_operation(operation),
+        CreateTableOperation: lambda operation: SQLiteTableTranslator.translate_create_table_operation(
+            operation
+        ),
+        DropTableOperation: lambda operation: SQLiteTableTranslator.translate_drop_table_operation(
+            operation
+        ),
     }
 
     @staticmethod
@@ -21,7 +31,7 @@ class SQLiteTableTranslator(BaseTableTranslator):
         foreign_keys = []
 
         for field_name, field_info in operation.fields.items():
-            col_def = f"{field_name} {get_sqlite_sql_type(field_info.annotation)}"
+            col_def = f"{field_name} {SqliteUtils.get_sql_type(field_info.annotation)}"
 
             if not field_info.nullable:
                 col_def += " NOT NULL"
@@ -38,7 +48,11 @@ class SQLiteTableTranslator(BaseTableTranslator):
             columns_definitions.append(col_def)
 
             if field_info.foreign_key:
-                foreign_keys.append(SQLiteConstraintsTranslator.translate_foreign_key_constraint(field_info.foreign_key))
+                foreign_keys.append(
+                    SQLiteConstraintsTranslator.translate_foreign_key_constraint(
+                        field_info
+                    )
+                )
 
         if primary_keys:
             columns_definitions.append(f"PRIMARY KEY ({', '.join(primary_keys)})")
@@ -52,6 +66,7 @@ class SQLiteTableTranslator(BaseTableTranslator):
     @staticmethod
     def translate_drop_table_operation(operation: DropTableOperation) -> str:
         return f"DROP TABLE {operation.table_name};"
+
 
 def get_sqlite_sql_type(python_type: Type) -> str:
     mapping = {
