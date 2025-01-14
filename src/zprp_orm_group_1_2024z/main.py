@@ -106,9 +106,6 @@ def main():
 
 def migrate(manager: MigrationManager):
     logging.info("Running database migrations...")
-    for subclass in BaseModel.subclasses:
-        print(subclass)
-        print("\n")
     manager.generate_migration(
         datetime.now().replace(microsecond=0).isoformat(), BaseModel.subclasses
     )
