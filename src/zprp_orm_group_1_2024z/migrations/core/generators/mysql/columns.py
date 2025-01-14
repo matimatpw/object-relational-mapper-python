@@ -74,7 +74,7 @@ class MySQLColumnTranslator(BaseColumnTranslator):
         if field_info.unique:
             alter_column_sql.append(f"{alter_table_sql} ADD UNIQUE (`{column_name}`)")
         elif field_info.unique is False:
-            alter_column_sql.append(f"{alter_table_sql} DROP INDEX `{column_name}_unique`")
+            alter_column_sql.append(f"{alter_table_sql} DROP INDEX `{column_name}`")
 
         if field_info.default is not None:
             default_value = f"'{field_info.default}'" if isinstance(field_info.default, str) else field_info.default
