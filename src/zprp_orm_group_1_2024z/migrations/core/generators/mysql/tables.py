@@ -41,7 +41,7 @@ class MySQLTableTranslator(BaseTableTranslator):
             columns_definitions.append(col_def)
 
             if field_info.foreign_key:
-                foreign_key_constraint = MySQLConstraintsTranslator.translate_foreign_key_constraint(field_info.foreign_key, field_info.ondelete)
+                foreign_key_constraint = f"CONSTRAINT `{operation.table_name}_{field_info.field_name}_fkey` {MySQLConstraintsTranslator.translate_foreign_key_constraint(field_info)}"
                 foreign_keys.append(foreign_key_constraint)
 
         if primary_keys:
@@ -51,14 +51,11 @@ class MySQLTableTranslator(BaseTableTranslator):
 
         raw_sql = f"CREATE TABLE IF NOT EXISTS `{operation.table_name}` ({full_table_definition}) ENGINE=InnoDB;"
 
-        print(f"SQL -> {raw_sql}")
-
         return raw_sql
 
     @staticmethod
     def translate_drop_table_operation(operation: DropTableOperation) -> str:
         raw_sql = f"DROP TABLE `{operation.table_name}`;"
-        print(f"SQL -> {raw_sql}")
         return raw_sql
 
 

@@ -160,7 +160,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         columns_str = ", ".join(columns)
         sql = f"CREATE TABLE IF NOT EXISTS {model.__tablename__} ({columns_str})"
-        print(sql)
 
         cursor = self.connection.cursor()
         cursor.execute(sql)
@@ -192,8 +191,6 @@ class SQLiteManager(Generic[T], BaseManagerInterface):
 
         cursor = self.connection.cursor()
         try:
-            print(sql_statement)
-
             cursor.execute(sql_statement)
 
 

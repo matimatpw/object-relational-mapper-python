@@ -1,10 +1,7 @@
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
-    Translator,
     BaseColumnTranslator,
-    UnsupportedColumnOperationError
 )
 import sqlite3
-from zprp_orm_group_1_2024z.models.Field import FieldInfo
 from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import (
     AddColumnOperation,
     DeleteColumnOperation,
@@ -31,7 +28,6 @@ class SQLiteColumnTranslator(BaseColumnTranslator):
 
     @staticmethod
     def translate_add_column_operation(operation: AddColumnOperation) -> str:
-        field_info = operation.field_info
         column_sql, _ = _translate_column_definition(
             operation.field_info,
             operation.column_name

@@ -24,12 +24,10 @@ class BaseMigration:
             )
             if isinstance(result_generation, list):
                 for statement in result_generation:
-                    print("STATEMENT -> ", statement)
                     sql_statements.append(statement)
             else:
                 sql_statements.append(result_generation)
         with Session(engine) as session:
             for statement in sql_statements:
-                print('Statement: ', statement)
                 session.exec(statement)
                 session.commit()

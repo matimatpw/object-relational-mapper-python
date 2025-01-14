@@ -47,6 +47,7 @@ class MigrationManager:
                 MigrationLog.record_migration(self.engine, migration_file)
                 print(f"Applied migration: {migration_file}")
 
+
     def rollback_migration(self, migration_number: int = None):
         """Rollback migration
 

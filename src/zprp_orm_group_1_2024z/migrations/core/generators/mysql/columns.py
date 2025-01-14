@@ -1,11 +1,6 @@
+from zprp_orm_group_1_2024z.managers.mysql.mysql_utils import MySqlUtils
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import (
-    Translator,
     BaseColumnTranslator,
-    UnsupportedColumnOperationError
-)
-
-from zprp_orm_group_1_2024z.migrations.core.generators.mysql.constraints import (
-    MySQLConstraintsTranslator
 )
 
 from zprp_orm_group_1_2024z.models.Field import FieldInfo
@@ -14,12 +9,7 @@ from zprp_orm_group_1_2024z.migrations.core.operations.column_operations import 
     AddColumnOperation,
     DeleteColumnOperation,
     OperationType,
-    ColumnOperation,
     AlterColumnOperation
-)
-
-from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
-    Constraint
 )
 
 from typing import Type, get_origin
@@ -52,7 +42,12 @@ class MySQLColumnTranslator(BaseColumnTranslator):
 
     @staticmethod
     def translate_delete_column_operation(operation: DeleteColumnOperation) -> str:
-        return f"ALTER TABLE `{operation.table_name}` DROP COLUMN `{operation.column_name}`;"
+        sql_statement: str = ""
+        sql_statement += f"ALTER TABLE `{operation.table_name}`"
+        if operation.field_info.foreign_key:
+            sql_statement += f"DROP FOREIGN KEY `{operation.table_name}_{operation.field_info.field_name}_fkey`,"
+        sql_statement += f"DROP COLUMN `{operation.column_name}`;"
+        return sql_statement
 
     @staticmethod
     def translate_alter_column_operation(operation: AlterColumnOperation) -> list[str]:
@@ -60,7 +55,7 @@ class MySQLColumnTranslator(BaseColumnTranslator):
         field_info = operation.field_info
         alter_column_sql = []
 
-        col_type = get_mysql_sql_type(field_info.annotation)
+        col_type = MySqlUtils.get_sql_type(field_info.annotation)
         alter_table_sql = f"ALTER TABLE `{operation.table_name}`"
 
         if field_info.annotation is not None:
@@ -80,16 +75,29 @@ class MySQLColumnTranslator(BaseColumnTranslator):
             default_value = f"'{field_info.default}'" if isinstance(field_info.default, str) else field_info.default
             alter_column_sql.append(f"{alter_table_sql} ALTER COLUMN `{column_name}` SET DEFAULT {default_value}")
 
-        col_constraints = operation.get_related_foreign_keys(field_info, column_name)
+        if field_info.foreign_key == "False":
+            alter_column_sql.append(f"{alter_table_sql} DROP FOREIGN KEY `{operation.table_name}_{column_name}_fkey`")
+        elif field_info.foreign_key:
+            referenced_table_name, referenced_column_name = (
+                field_info.foreign_key.split(".")
+            )
+            on_delete = field_info.ondelete if field_info.ondelete else "CASCADE"
 
-        for constraint in col_constraints:
-            alter_column_sql.append(f"{alter_table_sql} ADD CONSTRAINT `{column_name}_fkey` {constraint}")
+            constraint_sql = (
+                f"FOREIGN KEY (`{column_name}`) "
+                f"REFERENCES `{referenced_table_name}`(`{referenced_column_name}`) "
+                f"ON DELETE {on_delete}"
+            )
+
+            alter_column_sql.append(f"{alter_table_sql} ADD CONSTRAINT `{operation.table_name}_{column_name}_fkey` {constraint_sql}")
+
+        print(alter_column_sql)
 
         return alter_column_sql
 
 
 def _translate_column_definition(field_info, col_name: str) -> str:
-    sql_type = get_mysql_sql_type(field_info.annotation)
+    sql_type = MySqlUtils.get_sql_type(field_info.annotation)
     raw_sql = f"`{col_name}` {sql_type}"
 
     if not field_info.nullable:
@@ -114,24 +122,10 @@ def _translate_reference(operation: AddColumnOperation, field_info: FieldInfo) -
     field_info.foreign_key.split(".")
     )
     if referenced_column_name:
-        foreign_key_sql = f"REFERENCES `{referenced_table_name}` (`{referenced_column_name}`)"
+        foreign_key_sql = f",ADD CONSTRAINT `{operation.table_name}_{field_info.field_name}_fkey` FOREIGN KEY (`{field_info.field_name}`) REFERENCES `{referenced_table_name}` (`{referenced_column_name}`)"
         if field_info.ondelete:
             foreign_key_sql += f" ON DELETE {field_info.ondelete}"
         return f" {foreign_key_sql}"
     logging.debug(f"{__name__.split('.')[-1]}: foreign_key_sql: {foreign_key_sql}")
 
     return ""
-
-
-def get_mysql_sql_type(python_type: Type) -> str:
-    """Converts a Python type to an SQL type."""
-    mapping = {
-        int: "INT",
-        str: "VARCHAR(255)",
-        float: "REAL",
-        bool: "BOOLEAN",
-        dict: "TEXT",
-    }
-    if get_origin(python_type):
-        return mapping.get(python_type.__args__[0], "TEXT")
-    return mapping.get(python_type, "VARCHAR(255)")

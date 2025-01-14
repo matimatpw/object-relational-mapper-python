@@ -56,33 +56,3 @@ class AlterColumnOperation(ColumnOperation):
     def stringify_to_migration(self):
         return f"""AlterColumnOperation(table_name="{self.table_name}", column_name="{self.column_name}",
                 field_info={get_field_info_migration_string(self.field_info.field_name, self.field_info)})"""
-
-
-    def get_related_foreign_keys(self, field_info:FieldInfo, col_name: str) -> list[str]:
-        """
-        Generate SQL for related foreign key constraints based on field information.
-
-        Args:
-            field_info (FieldInfo): The field information containing metadata about the field.
-
-        Returns:
-            List[str]: A list of SQL fragments for foreign key constraints.
-        """
-        constraints = []
-
-        if field_info.foreign_key and field_info.foreign_key != "False":
-            print(f"FOREIGN KEY: {field_info.foreign_key}")
-            print(f"fk_type: {type(field_info.foreign_key)}")
-            referenced_table_name, referenced_column_name = (
-                field_info.foreign_key.split(".")
-            )
-            on_delete = field_info.ondelete if field_info.ondelete else "CASCADE"
-
-            constraint_sql = (
-                f"FOREIGN KEY (`{col_name}`) "
-                f"REFERENCES `{referenced_table_name}`(`{referenced_column_name}`) "
-                f"ON DELETE {on_delete}"
-            )
-            constraints.append(constraint_sql)
-        logging.debug(f"{__name__.split('.')[-1]}: Constraints: {constraints}")
-        return constraints

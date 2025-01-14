@@ -1,11 +1,8 @@
-from typing import cast
 from zprp_orm_group_1_2024z.migrations.core.generators.interfaces import BaseConstraintsTranslator
 from zprp_orm_group_1_2024z.migrations.core.operations.constraint_operation import (
-    CheckConstraint,
-    Constraint,
-    ConstraintType,
-    ForeignKeyConstraint,
+    ConstraintType
 )
+from zprp_orm_group_1_2024z.models.Field import FieldInfo
 
 class MySQLConstraintsTranslator(BaseConstraintsTranslator):
     translation_map = {
@@ -16,17 +13,17 @@ class MySQLConstraintsTranslator(BaseConstraintsTranslator):
     }
 
     @staticmethod
-    def translate_foreign_key_constraint(foreign_key_info, fi_ondelete) -> str:
+    def translate_foreign_key_constraint(field_info: FieldInfo) -> str:
         """
         Translates a foreign key constraint into MySQL syntax.
         Takes the foreign key information (in the form of a string such as "referenced_table.referenced_column")
         and returns the appropriate SQL string.
         """
-        referenced_table, referenced_column = foreign_key_info.split(".")
+        referenced_table, referenced_column = field_info.foreign_key.split(".")
 
-        foreign_key_sql = f"FOREIGN KEY (`{referenced_column}`) REFERENCES `{referenced_table}` (`{referenced_column}`)"
+        foreign_key_sql = f"FOREIGN KEY (`{field_info.field_name}`) REFERENCES `{referenced_table}` (`{referenced_column}`)"
 
-        if fi_ondelete:
-            foreign_key_sql += f" ON DELETE {fi_ondelete.upper()}"
+        if field_info.ondelete:
+            foreign_key_sql += f" ON DELETE {field_info.ondelete.upper()}"
 
         return foreign_key_sql

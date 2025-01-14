@@ -15,58 +15,42 @@ def assert_database_state_with_migration_files(manager: MigrationManager, latest
 
     files_state: ProjectState = manager.migration_introspector.get_project_state_schema(migrations_files_to_use)
     database_state: ProjectState = get_database_schema(manager.engine)
+
     for model_name, model in files_state.models.items():
         for field_name in model.keys():
-            print(f"Model: {model_name}, Field_name: {field_name}, model_name: {model_name}")
             file_data: FieldInfo = files_state.models[model_name][field_name]
             database_data: FieldInfo = database_state.models[model_name][field_name]
 
             assert file_data.annotation == database_data.annotation
-            print(f"File PRI: {file_data.primary_key}, Database PRI: {database_data.primary_key}")
             assert file_data.primary_key == database_data.primary_key
-            # fk_ = file_data.foreign_key.split(".") if file_data.foreign_key else None
-            # print(fk_)
-            print(f"File FK: {file_data.foreign_key}, Database FK: {database_data.foreign_key}")
-            if(manager.engine.manager_type != ManagerType.MYSQL):
-                assert file_data.foreign_key == database_data.foreign_key
-            print(f"File ondelete: {file_data.ondelete}, Database ondelete: {database_data.ondelete}")
-            # assert file_data.ondelete == database_data.ondelete
+            assert file_data.foreign_key == database_data.foreign_key
             assert file_data.nullable == database_data.nullable
-
-            print(f"File unique: {file_data.unique}, Database unique: {database_data.unique}")
             assert file_data.unique == database_data.unique
 
 
 def get_database_schema(database_engine: BaseManagerInterface) -> ProjectState:
-    print("Getting database schema")
-    print(f"Manager type: {database_engine.manager_type}")
     state = ProjectState()
     all_models = state.models
     if database_engine.manager_type == ManagerType.POSTGRESQL:
-        print("Postgres")
         database_schema = database_engine.exec(POSTGRES_FETCH_SCHEMA_QUERY)
-
         for column in database_schema:
-            print("column: ", column)
-
             column_info: FieldInfo = translate_postgres_schema_to_field_info(column)
             if column["table_name"] not in all_models:
                 all_models[column["table_name"]] = {column["column_name"]: column_info}
             else:
                 all_models[column["table_name"]][column["column_name"]] = column_info
+
     if database_engine.manager_type == ManagerType.MYSQL:
-        print("MySQL")
         database_schema = database_engine.exec(MYSQL_FETCH_SCHEMA_QUERY)
         for column in database_schema:
-            print("column: ", column)
             column_info: FieldInfo = translate_mysql_schema_to_field_info(column)
             if column["table_name"] not in all_models:
                 all_models[column["table_name"]] = {column["column_name"]: column_info}
             else:
                 all_models[column["table_name"]][column["column_name"]] = column_info
+
     elif database_engine.manager_type == ManagerType.SQLITE:
         pass
-
     return state
 
 
@@ -149,24 +133,29 @@ SELECT
     c.IS_NULLABLE AS is_nullable,
     c.DATA_TYPE AS data_type,
     c.COLUMN_KEY AS is_primary_key,
-    (SELECT ku.REFERENCED_TABLE_NAME
+    (SELECT CONCAT(ku.REFERENCED_TABLE_NAME, '.', ku.REFERENCED_COLUMN_NAME)
      FROM information_schema.KEY_COLUMN_USAGE ku
      WHERE ku.TABLE_SCHEMA = DATABASE()
      AND ku.TABLE_NAME = c.TABLE_NAME
      AND ku.COLUMN_NAME = c.COLUMN_NAME
-     AND ku.REFERENCED_TABLE_NAME IS NOT NULL) AS foreign_key,
+     AND ku.REFERENCED_TABLE_NAME IS NOT NULL
+     AND ku.REFERENCED_COLUMN_NAME IS NOT NULL) AS foreign_key,
     COALESCE((
         SELECT rc.DELETE_RULE
         FROM information_schema.REFERENTIAL_CONSTRAINTS rc
         WHERE rc.CONSTRAINT_SCHEMA = DATABASE()
         AND rc.CONSTRAINT_NAME = ku.CONSTRAINT_NAME
-    ), 'RESTRICT') AS on_delete,  -- Default to 'RESTRICT' if no on_delete rule is found
+    ), 'RESTRICT') AS on_delete,
     (SELECT COUNT(*)
-     FROM information_schema.STATISTICS s
-     WHERE s.TABLE_SCHEMA = DATABASE()
-     AND s.TABLE_NAME = c.TABLE_NAME
-     AND s.COLUMN_NAME = c.COLUMN_NAME
-     AND s.NON_UNIQUE = 1) AS is_unique
+     FROM information_schema.TABLE_CONSTRAINTS tc
+     JOIN information_schema.KEY_COLUMN_USAGE ku
+     ON tc.CONSTRAINT_NAME = ku.CONSTRAINT_NAME
+     AND tc.TABLE_SCHEMA = ku.TABLE_SCHEMA
+     AND tc.TABLE_NAME = ku.TABLE_NAME
+     WHERE tc.TABLE_SCHEMA = DATABASE()
+     AND tc.TABLE_NAME = c.TABLE_NAME
+     AND ku.COLUMN_NAME = c.COLUMN_NAME
+     AND tc.CONSTRAINT_TYPE = 'UNIQUE') as is_unique
 FROM
     information_schema.COLUMNS c
 LEFT JOIN

@@ -227,13 +227,11 @@ class MySQLManager(Generic[T], BaseManagerInterface):
         """
         sql_statement = statement.statement if isinstance(statement, Select) else statement
         with self.connection.cursor() as cursor:
-            # print(sql_statement)
             cursor.execute(sql_statement)
 
             if isinstance(statement, Select) or sql_statement.strip().upper().startswith("SELECT"):
                 rows = cursor.fetchall()
 
-                # print("Rows fetched:", rows)
                 if rows and isinstance(rows[0], dict):
                     result = rows
                 else:
