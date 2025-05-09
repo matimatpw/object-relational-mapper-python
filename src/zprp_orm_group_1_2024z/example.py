@@ -5,6 +5,7 @@ from zprp_orm_group_1_2024z.models.Field import Field, Relationship
 import logging
 from datetime import datetime
 
+
 logging.basicConfig(level=logging.DEBUG)
 
 POSTGRESQL_DB_SETTINGS = {
